@@ -7,99 +7,85 @@
 <title>МЕТЕО БЪЛГАРИЯ</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark}
 body{margin:0;padding:16px;font-family:Arial,sans-serif;color:#fff;background:linear-gradient(145deg,#102b50,#176a91);min-height:100vh}
-main{max-width:760px;margin:auto}
-header{text-align:center;padding:18px 5px}
-h1{font-size:27px;margin:5px}
-.sub{color:#c9e8ff}
-.panel,.card{background:#ffffff16;border:1px solid #ffffff30;border-radius:17px;padding:16px;margin:13px 0;backdrop-filter:blur(8px)}
-input,button{width:100%;padding:14px;border:0;border-radius:11px;font-size:16px}
-input{background:#fff;color:#142d4b;margin:8px 0}
-button{background:#ffcf55;color:#183451;font-weight:bold;margin:7px 0;cursor:pointer}
-button:disabled{opacity:.55;cursor:wait}
-#status{text-align:center;color:#ffe7a0;min-height:22px;margin-top:8px}
-.current{text-align:center}
-.temp{font-size:58px;font-weight:bold;margin:8px}
-.city-photo{width:100%;height:190px;object-fit:cover;border-radius:13px;margin:8px 0;background:#ffffff18}
-.weather-scene{height:150px;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(#69b7e8,#c5e8ff);margin:10px 0}
+main{max-width:780px;margin:auto}header{text-align:center;padding:18px 5px}h1{font-size:27px;margin:5px}.sub{color:#c9e8ff}
+.panel,.card{background:#ffffff16;border:1px solid #ffffff30;border-radius:17px;padding:16px;margin:13px 0}
+input,button,select{width:100%;padding:14px;border:0;border-radius:11px;font-size:16px}
+input,select{background:#fff;color:#142d4b;margin:8px 0}button{background:#ffcf55;color:#183451;font-weight:bold;margin:7px 0;cursor:pointer}button:disabled{opacity:.55}
+#status{text-align:center;color:#ffe7a0;min-height:22px;margin-top:8px}.current{text-align:center}.temp{font-size:58px;font-weight:bold;margin:8px}
+.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.detail,.day,.hour,.zodiac{background:#ffffff17;border-radius:12px;padding:12px;text-align:center}
+.detail b{display:block;margin-top:5px;font-size:18px}.forecast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.small{font-size:13px;color:#d4eaff}.city-photo{width:100%;height:190px;object-fit:cover;border-radius:13px;margin:8px 0;background:#ffffff18}
+.weather-scene{height:145px;position:relative;overflow:hidden;border-radius:14px;background:linear-gradient(#69b7e8,#c5e8ff);margin:10px 0}
 .sun{position:absolute;width:58px;height:58px;border-radius:50%;background:#ffe36b;top:24px;right:24%;box-shadow:0 0 35px #fff3a0;animation:pulse 3s ease-in-out infinite}
-.cloud{position:absolute;font-size:64px;filter:drop-shadow(0 5px 3px #24506a55);animation:drift 10s linear infinite}
-.cloud.one{top:35px;left:8%}.cloud.two{top:65px;left:53%;animation-delay:-5s}
-.rain{position:absolute;inset:0;pointer-events:none;background-image:repeating-linear-gradient(105deg,transparent 0 18px,#dff6ff 19px 21px,transparent 22px 38px);opacity:0;animation:rainfall .45s linear infinite}
-.snow{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#fff 2px,transparent 3px),radial-gradient(#fff 2px,transparent 3px);background-size:45px 45px,67px 67px;background-position:0 0,20px 15px;opacity:0;animation:snowfall 4s linear infinite}
-.weather-scene.rainy .rain,.weather-scene.storm .rain{opacity:.65}
-.weather-scene.snowy .snow{opacity:.9}
-.weather-scene.cloudy{background:linear-gradient(#809eaf,#d5e0e5)}
-.weather-scene.night{background:linear-gradient(#101c43,#425b85)}
-.weather-scene.night .sun{background:#f1f3df;box-shadow:0 0 24px #fff}
-.weather-scene.night .cloud{filter:grayscale(.4)}
-.weather-scene.storm{background:linear-gradient(#38465b,#77899b)}
-.weather-scene.storm:after{content:"";position:absolute;top:0;left:55%;width:5px;height:95px;background:#fff7a6;transform:rotate(18deg);filter:drop-shadow(0 0 8px white);animation:flash 3s infinite}
-@keyframes drift{0%{transform:translateX(-20px)}50%{transform:translateX(25px)}100%{transform:translateX(-20px)}}
-@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 48px #fff3a0}}
-@keyframes rainfall{to{background-position:0 30px}}
-@keyframes snowfall{to{background-position:0 100px,20px 115px}}
-@keyframes flash{0%,88%,92%,100%{opacity:0}89%,91%{opacity:1}}
-.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.detail{background:#ffffff17;border-radius:12px;padding:13px;text-align:center;min-height:78px}
-.detail b{display:block;margin-top:5px;font-size:18px}
-.forecast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.day{background:#ffffff17;border-radius:12px;padding:12px;text-align:center}
-.small{font-size:13px;color:#d4eaff}
-.outfit{font-size:16px;line-height:1.5}
-.pressure-value{font-size:30px;font-weight:bold}
-.pressure-track{height:8px;background:#ffffff30;border-radius:8px;overflow:hidden;margin:10px 0}
-.pressure-track span{display:block;height:100%;width:50%;background:#ffcf55;border-radius:8px}
-footer{text-align:center;font-size:12px;color:#c9e8ff;padding:22px 5px}
+.cloud{position:absolute;font-size:64px;filter:drop-shadow(0 5px 3px #24506a55);animation:drift 10s linear infinite}.cloud.one{top:35px;left:8%}.cloud.two{top:65px;left:53%;animation-delay:-5s}
+.rain,.snow{position:absolute;inset:0;pointer-events:none;opacity:0}.rain{background-image:repeating-linear-gradient(105deg,transparent 0 18px,#dff6ff 19px 21px,transparent 22px 38px);animation:rainfall .45s linear infinite}
+.snow{background-image:radial-gradient(#fff 2px,transparent 3px),radial-gradient(#fff 2px,transparent 3px);background-size:45px 45px,67px 67px;animation:snowfall 4s linear infinite}
+.weather-scene.rainy .rain,.weather-scene.storm .rain,.weather-scene.snowy .snow{opacity:.75}.weather-scene.cloudy{background:linear-gradient(#809eaf,#d5e0e5)}.weather-scene.night{background:linear-gradient(#101c43,#425b85)}.weather-scene.night .sun{background:#f1f3df}
+.weather-scene.storm{background:linear-gradient(#38465b,#77899b)}.weather-scene.storm:after{content:"";position:absolute;top:0;left:55%;width:5px;height:95px;background:#fff7a6;transform:rotate(18deg);animation:flash 3s infinite}
+@keyframes drift{50%{transform:translateX(25px)}}@keyframes pulse{50%{transform:scale(1.08)}}@keyframes rainfall{to{background-position:0 30px}}@keyframes snowfall{to{background-position:0 100px,20px 115px}}@keyframes flash{0%,88%,92%,100%{opacity:0}89%,91%{opacity:1}}
+.hourly{display:flex;gap:9px;overflow-x:auto;padding:5px 0}.hour{min-width:88px}.pressure-value{font-size:30px;font-weight:bold}.pressure-track{height:8px;background:#ffffff30;border-radius:8px;overflow:hidden;margin:10px 0}.pressure-track span{display:block;height:100%;background:#ffcf55;border-radius:8px}
+.alert{padding:12px;border-radius:12px;margin:8px 0;background:#ffffff18}.alert.warn{background:#a64b35aa}.alert.info{background:#ffffff18}
+.zodiac-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.zodiac{cursor:pointer;border:1px solid #ffffff30;color:white}.zodiac.active{background:#ffcf55;color:#183451}
+canvas{width:100%;height:190px;background:#ffffff12;border-radius:12px}footer{text-align:center;font-size:12px;color:#c9e8ff;padding:22px 5px}
 @media(min-width:560px){.forecast{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
 </style>
 </head>
-<body>
-<main>
+<body><main>
 <header><h1>☀️ МЕТЕО БЪЛГАРИЯ</h1><div class="sub">Световна прогноза за времето 🌍</div></header>
-<section class="panel">
-<h3>🌍 ИЗБЕРИ ГРАД ПО ЦЕЛИЯ СВЯТ</h3>
+<section class="panel"><h3>🌍 ИЗБЕРИ ГРАД ПО ЦЕЛИЯ СВЯТ</h3>
 <input id="city" value="Пловдив" placeholder="Например: София, Лондон, Париж, Токио" autocomplete="off">
-<button id="search" type="button">🔎 ПОКАЖИ ВРЕМЕТО</button>
-<button id="locate" type="button">📍 МОЕТО МЕСТОПОЛОЖЕНИЕ</button>
-<div id="status" role="status" aria-live="polite"></div>
-</section>
+<button id="search">🔎 ПОКАЖИ ВРЕМЕТО</button><button id="locate">📍 МОЕТО МЕСТОПОЛОЖЕНИЕ</button><div id="status" role="status" aria-live="polite"></div></section>
 <section id="weather" hidden>
-<div class="card current">
-<h2 id="place"></h2>
-<img id="cityPhoto" class="city-photo" alt="Снимка на избрания град" hidden>
-<div id="photoCaption" class="small"></div>
+<div class="card current"><h2 id="place"></h2><img id="cityPhoto" class="city-photo" alt="Снимка на избрания град" hidden><div id="photoCaption" class="small"></div>
 <div id="scene" class="weather-scene"><div class="sun"></div><div class="cloud one">☁️</div><div class="cloud two">☁️</div><div class="rain"></div><div class="snow"></div></div>
-<div id="condition"></div><div class="temp" id="temp"></div><div id="description"></div>
-</div>
+<div id="condition"></div><div class="temp" id="temp"></div><div id="description"></div></div>
 <div class="details">
-<div class="detail">🌡️ Усеща се като<b id="feels"></b></div>
-<div class="detail">💨 Вятър<b id="wind"></b></div>
-<div class="detail">💧 Влажност<b id="humidity"></b></div>
-<div class="detail">🌧️ Вероятност за дъжд<b id="rain"></b></div>
-</div>
-<div class="card"><h3>👕 КАК ДА СЕ ОБЛЕЧЕШ</h3><div id="outfit" class="outfit"></div></div>
+<div class="detail">🌡️ Усеща се като<b id="feels"></b></div><div class="detail">💨 Вятър<b id="wind"></b></div>
+<div class="detail">💧 Влажност<b id="humidity"></b></div><div class="detail">🌧️ Вероятност за дъжд<b id="rain"></b></div>
+<div class="detail">🧭 Посока на вятъра<b id="windDir"></b></div><div class="detail">💨 Пориви на вятъра<b id="gust"></b></div>
+<div class="detail">🌅 Изгрев<b id="sunrise"></b></div><div class="detail">🌇 Залез<b id="sunset"></b></div></div>
+<div class="card"><h3>👕 КАК ДА СЕ ОБЛЕЧЕШ</h3><div id="outfit"></div></div>
 <div class="card"><h3>🧭 БАРОМЕТЪР</h3><div id="pressure" class="pressure-value"></div><div id="pressureTrend"></div><div class="pressure-track"><span id="pressureMeter"></span></div><div id="pressureNote" class="small"></div></div>
+<div class="card"><h3>⚠️ ПРЕДУПРЕЖДЕНИЯ ЗА ВРЕМЕТО</h3><div id="alerts"></div></div>
+<div class="card"><h3>🌡️ ПОЧАСОВА ПРОГНОЗА — 24 ЧАСА</h3><div id="hours" class="hourly"></div></div>
+<div class="card"><h3>📊 ГРАФИКА НА ТЕМПЕРАТУРАТА</h3><canvas id="tempChart" width="700" height="190"></canvas></div>
+<div class="card"><h3>📊 ГРАФИКА НА НАЛЯГАНЕТО</h3><canvas id="pressureChart" width="700" height="190"></canvas></div>
 <div class="card"><h3>📅 ПРОГНОЗА ЗА 7 ДНИ</h3><div id="days" class="forecast"></div></div>
 <div class="card"><h3>🌙 ЛУННА ФАЗА</h3><div id="moon"></div></div>
 </section>
-<footer>Данни за времето: Open-Meteo<br>Снимки: Wikipedia<br>Този бот беше създаден от Георги Захариев България 🇧🇬</footer>
+<section class="card" id="horoscope"><h3>♈ ДНЕВЕН ХОРОСКОП</h3><p class="small">Избери зодия, за да прочетеш днешния хороскоп.</p><div id="zodiacGrid" class="zodiac-grid"></div><div id="horoscopeText" class="alert info">Избери една от дванадесетте зодии.</div></section>
+<footer>Данни за времето: Open-Meteo<br>Снимки: Wikipedia<br>Хороскопът е с развлекателна цел.<br>Този бот беше създаден от Георги Захариев България 🇧🇬</footer>
 </main>
 <script>
-'use strict';
-const byId=id=>document.getElementById(id);
+"use strict";
+const $=id=>document.getElementById(id);
 const codes={0:["☀️","Ясно"],1:["🌤️","Предимно ясно"],2:["⛅","Променлива облачност"],3:["☁️","Облачно"],45:["🌫️","Мъгла"],48:["🌫️","Скреж"],51:["🌦️","Слаб ръмеж"],53:["🌧️","Ръмеж"],55:["🌧️","Силен ръмеж"],61:["🌧️","Слаб дъжд"],63:["🌧️","Дъжд"],65:["🌧️","Силен дъжд"],71:["🌨️","Слаб сняг"],73:["❄️","Сняг"],75:["❄️","Силен сняг"],80:["🌦️","Превалявания"],81:["🌧️","Дъждовни превалявания"],82:["⛈️","Силни превалявания"],95:["⛈️","Гръмотевична буря"],96:["⛈️","Буря с градушка"],99:["⛈️","Силна буря"]};
-function weatherText(code){return codes[code]||["🌤️","Променливо време"]}
-function sceneClass(code){if(code>=95)return"storm";if(code>=71&&code<=77)return"snowy";if((code>=51&&code<=67)||(code>=80&&code<=82))return"rainy";if(code===45||code===48||code===3)return"cloudy";return""}
-function clothingAdvice(t,wind,rain,code){let lines=[];if(t<0)lines.push("🧥 Много топло палто, шапка, шал и ръкавици.");else if(t<8)lines.push("🧥 Зимно яке или топло палто и затворени обувки.");else if(t<15)lines.push("🧥 Яке или пуловер и дълъг панталон.");else if(t<22)lines.push("👕 Леко яке или жилетка за по-хладните часове.");else lines.push("👕 Лека тениска и удобни дрехи.");if(rain>=40||[51,53,55,61,63,65,80,81,82,95,96,99].includes(code))lines.push("☂️ Вземи чадър или непромокаемо яке.");if(wind>=30)lines.push("💨 Вятърът е силен — избери ветроустойчиво яке.");if(t>=28)lines.push("🧢 Сложи шапка и използвай слънцезащита.");return lines.join("<br>")}
-async function loadCityPhoto(city,country){const img=byId("cityPhoto");img.hidden=true;byId("photoCaption").textContent="Търся снимка на града...";const title=encodeURIComponent(city);const urls=[`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=1000&titles=${title}`,`https://bg.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=1000&titles=${title}`];for(const url of urls){try{const response=await fetch(url);if(!response.ok)continue;const data=await response.json();const pages=data.query&&data.query.pages?Object.values(data.query.pages):[];const page=pages.find(p=>p.thumbnail&&p.thumbnail.source);if(page){img.src=page.thumbnail.source;img.alt="Снимка на "+city+(country?", "+country:"");img.hidden=false;byId("photoCaption").textContent="Изглед от "+city+(country?", "+country:"");return}}catch(e){}}byId("photoCaption").textContent="Няма налична снимка за този град."}
-async function searchCity(){const name=byId("city").value.trim();if(!name){byId("status").textContent="Въведи име на град.";return}const button=byId("search");button.disabled=true;byId("status").textContent="Търся града...";try{const url="https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(name)+"&count=10&language=bg&format=json";const response=await fetch(url);if(!response.ok)throw new Error("Неуспешно търсене на града.");const data=await response.json();if(!data.results||!data.results.length)throw new Error("Градът не е намерен. Опитай с друго име.");const exact=data.results.find(item=>item.name.toLowerCase()===name.toLowerCase());const place=exact||data.results[0];await loadWeather(place.latitude,place.longitude,[place.name,place.admin1,place.country].filter(Boolean).join(", "),place.name,place.country)}catch(error){byId("status").textContent=error.message||"Възникна грешка при търсенето."}finally{button.disabled=false}}
-async function loadWeather(latitude,longitude,label,city,country){byId("status").textContent="Зареждам прогнозата...";const url="https://api.open-meteo.com/v1/forecast?latitude="+latitude+"&longitude="+longitude+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,pressure_msl&hourly=pressure_msl&past_days=1&forecast_days=7&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto";const response=await fetch(url);if(!response.ok)throw new Error("Неуспешно зареждане на прогнозата.");const data=await response.json();if(!data.current||!data.daily)throw new Error("Липсват данни за прогнозата.");const c=data.current,desc=weatherText(c.weather_code);const temp=Math.round(c.temperature_2m),wind=Math.round(c.wind_speed_10m),rain=data.daily.precipitation_probability_max[0]??0;byId("place").textContent="📍 "+label;byId("condition").textContent=desc[0];byId("temp").textContent=temp+"°C";byId("description").textContent=desc[1];byId("feels").textContent=Math.round(c.apparent_temperature)+"°C";byId("wind").textContent=wind+" km/h";byId("humidity").textContent=c.relative_humidity_2m+"%";byId("rain").textContent=rain+"%";byId("outfit").innerHTML=clothingAdvice(temp,wind,rain,c.weather_code);const scene=byId("scene");scene.className="weather-scene "+sceneClass(c.weather_code);if(new Date().getHours()<6||new Date().getHours()>19)scene.classList.add("night");const pressure=Number(c.pressure_msl);byId("pressure").textContent=Number.isFinite(pressure)?Math.round(pressure)+" hPa":"Няма данни";const series=data.hourly&&data.hourly.pressure_msl?data.hourly.pressure_msl.filter(v=>v!==null):[];let trend="Няма достатъчно данни за тенденция.";if(series.length>=4){const delta=series[series.length-1]-series[Math.max(0,series.length-4)];trend=delta>1?"↗ Налягането се покачва":delta< -1?"↘ Налягането спада":"→ Налягането е сравнително стабилно"}byId("pressureTrend").textContent=trend;byId("pressureMeter").style.width=Math.max(0,Math.min(100,(pressure-960)/80*100))+"%";byId("pressureNote").textContent="Средно морско равнище. Промените в налягането могат да подсказват промяна на времето, но не са самостоятелна прогноза.";byId("days").innerHTML=data.daily.time.map((date,i)=>{const w=weatherText(data.daily.weather_code[i]);const day=new Date(date+"T12:00:00").toLocaleDateString("bg-BG",{weekday:"long",day:"numeric",month:"short"});return `<div class="day"><b>${day}</b><div style="font-size:25px">${w[0]}</div><div>${Math.round(data.daily.temperature_2m_max[i])}° / ${Math.round(data.daily.temperature_2m_min[i])}°</div><div class="small">${w[1]}</div><div class="small">🌧️ ${data.daily.precipitation_probability_max[i]??0}%</div></div>`}).join("");showMoon();byId("weather").hidden=false;byId("status").textContent="Прогнозата е заредена успешно!";if(city)loadCityPhoto(city,country||"")}
-function showMoon(){const synodic=29.530588853,known=Date.UTC(2000,0,6,18,14),age=(((Date.now()-known)/86400000)%synodic+synodic)%synodic,illumination=(1-Math.cos(2*Math.PI*age/synodic))/2*100;const phase=age<1.85?"🌑 Новолуние":age<7.38?"🌒 Нарастващ сърп":age<9.22?"🌓 Първа четвърт":age<14.77?"🌔 Нарастваща луна":age<16.61?"🌕 Пълнолуние":age<22.15?"🌖 Намаляваща луна":age<23.99?"🌗 Последна четвърт":"🌘 Намаляващ сърп";byId("moon").innerHTML=phase+"<br>Осветеност: "+Math.round(illumination)+"%<br>Възраст на Луната: "+age.toFixed(1)+" дни"}
-function locate(){if(!navigator.geolocation){byId("status").textContent="Браузърът не поддържа местоположение.";return}byId("status").textContent="Определям местоположението...";navigator.geolocation.getCurrentPosition(async pos=>{try{await loadWeather(pos.coords.latitude,pos.coords.longitude,"Моето местоположение",null,null)}catch(error){byId("status").textContent=error.message||"Неуспешно зареждане."}},()=>{byId("status").textContent="Разреши достъп до местоположението."})}
-byId("search").addEventListener("click",searchCity);byId("locate").addEventListener("click",locate);byId("city").addEventListener("keydown",e=>{if(e.key==="Enter")searchCity()});searchCity();
-</script>
-</body>
-</html>
+const signs=[["♈","Овен","21 март – 19 април"],["♉","Телец","20 април – 20 май"],["♊","Близнаци","21 май – 20 юни"],["♋","Рак","21 юни – 22 юли"],["♌","Лъв","23 юли – 22 август"],["♍","Дева","23 август – 22 септември"],["♎","Везни","23 септември – 22 октомври"],["♏","Скорпион","23 октомври – 21 ноември"],["♐","Стрелец","22 ноември – 21 декември"],["♑","Козирог","22 декември – 19 януари"],["♒","Водолей","20 януари – 18 февруари"],["♓","Риби","19 февруари – 20 март"]];
+const horoscopes=[
+["Днес инициативата ти носи добри възможности. В любовта бъди открит. В работата подреди най-важните задачи. Късметът е в смелото, но премислено решение.","Енергията ти е силна — използвай я разумно."],
+["Спокойният подход ще ти помогне да постигнеш повече. Любовта има нужда от внимание. Финансите изискват разумен избор. Късметът идва чрез търпение.","Не бързай — постоянството е твоята сила."],
+["Общуването отваря нови врати. В любовта сподели какво мислиш. На работа потърси нова идея. Късметът е в полезен разговор.","Бъди любопитен, но довършвай започнатото."],
+["Довери се на интуицията си. Отдели време за близките. В работата не приемай всичко лично. Малък жест носи радост.","Пази личното си спокойствие."],
+["Днес можеш да поведеш другите с добър пример. Любовта се нуждае от топлина. Покажи талантите си в работата. Късметът е на страната на щедростта.","Сияй, без да засенчваш останалите."],
+["Организацията ще ти спести време. В отношенията не търси съвършенство. Провери детайлите по задачите и бюджета. Късметът е в добрия план.","Остави място и за почивка."],
+["Потърси баланс между желанията и задълженията. Един откровен разговор ще помогне в любовта. Сътрудничеството носи напредък и късмет.","Кажи какво искаш спокойно и ясно."],
+["Денят е подходящ за важен личен избор. Бъди честен в чувствата. Работи съсредоточено и пази ресурсите си. Късметът идва чрез решителност.","Освободи място за нещо ново."],
+["Нова идея може да промени плановете ти. В любовта покажи спонтанност. На работа мисли мащабно, но провери подробностите. Късметът е в движението.","Приключението започва с малка стъпка."],
+["Практичните решения са най-полезни днес. Отдели време за човека до теб. Усилията в работата ще бъдат забелязани. Финансите искат дисциплина.","Изгради стабилност стъпка по стъпка."],
+["Нестандартният ти поглед помага на околните. В любовта уважавай различията. Сподели идеите си с екипа. Късметът е в новите контакти.","Бъди себе си и слушай другите."],
+["Творчеството и съпричастността са твои съюзници. В любовта потърси близост. Довери се на вдъхновението, но провери фактите при пари.","Мечтай смело, действай с ясна посока."]
+];
+function weatherText(c){return codes[c]||["🌤️","Променливо време"]}
+function sceneClass(c){if(c>=95)return"storm";if(c>=71&&c<=77)return"snowy";if((c>=51&&c<=67)||(c>=80&&c<=82))return"rainy";if(c===45||c===48||c===3)return"cloudy";return""}
+function clothing(t,w,r,c){let a=[];a.push(t<0?"🧥 Топло палто, шапка, шал и ръкавици.":t<8?"🧥 Зимно яке и затворени обувки.":t<15?"🧥 Яке или пуловер.":t<22?"👕 Леко яке или жилетка.":"👕 Леки и удобни дрехи.");if(r>=40||[51,53,55,61,63,65,80,81,82,95,96,99].includes(c))a.push("☂️ Вземи чадър или непромокаемо яке.");if(w>=30)a.push("💨 Избери ветроустойчиво яке.");if(t>=28)a.push("🧢 Шапка и слънцезащита.");return a.join("<br>")}
+async function cityPhoto(city){const img=$("cityPhoto");img.hidden=true;$("photoCaption").textContent="Търся снимка на града...";try{const u="https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=1000&titles="+encodeURIComponent(city);const r=await fetch(u);const d=await r.json();const p=Object.values(d.query.pages).find(x=>x.thumbnail);if(p){img.src=p.thumbnail.source;img.hidden=false;$("photoCaption").textContent="Изглед от "+city}else $("photoCaption").textContent="Няма налична снимка за този град."}catch(e){$("photoCaption").textContent="Снимката временно не е достъпна."}}
+async function searchCity(){const n=$("city").value.trim();if(!n){$("status").textContent="Въведи име на град.";return}$("search").disabled=true;$("status").textContent="Търся града...";try{const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(n)+"&count=10&language=bg&format=json");if(!r.ok)throw Error("Неуспешно търсене.");const d=await r.json();if(!d.results?.length)throw Error("Градът не е намерен.");const p=d.results.find(x=>x.name.toLowerCase()===n.toLowerCase())||d.results[0];await loadWeather(p.latitude,p.longitude,[p.name,p.admin1,p.country].filter(Boolean).join(", "),p.name)}catch(e){$("status").textContent=e.message||"Възникна грешка."}finally{$("search").disabled=false}}
+async function loadWeather(lat,lon,label,city){$("status").textContent="Зареждам прогнозата...";const q="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&hourly=temperature_2m,precipitation_probability,weather_code,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_speed_10m_max,wind_gusts_10m_max&timezone=auto&forecast_days=7&past_days=1";const r=await fetch(q);if(!r.ok)throw Error("Неуспешно зареждане на прогнозата.");const d=await r.json(),c=d.current,w=weatherText(c.weather_code);$("place").textContent="📍 "+label;$("condition").textContent=w[0];$("temp").textContent=Math.round(c.temperature_2m)+"°C";$("description").textContent=w[1];$("feels").textContent=Math.round(c.apparent_temperature)+"°C";$("wind").textContent=Math.round(c.wind_speed_10m)+" km/h";$("humidity").textContent=c.relative_humidity_2m+"%";$("rain").textContent=(d.daily.precipitation_probability_max[0]??0)+"%";$("windDir").textContent=Math.round(c.wind_direction_10m)+"°";$("gust").textContent=Math.round(c.wind_gusts_10m)+" km/h";$("sunrise").textContent=new Date(d.daily.sunrise[0]).toLocaleTimeString("bg-BG",{hour:"2-digit",minute:"2-digit"});$("sunset").textContent=new Date(d.daily.sunset[0]).toLocaleTimeString("bg-BG",{hour:"2-digit",minute:"2-digit"});$("outfit").innerHTML=clothing(c.temperature_2m,c.wind_speed_10m,d.daily.precipitation_probability_max[0]||0,c.weather_code);const s=$("scene");s.className="weather-scene "+sceneClass(c.weather_code);$("pressure").textContent=Math.round(c.pressure_msl)+" hPa";const ps=d.hourly.pressure_msl.filter(x=>x!==null);const delta=ps[ps.length-1]-ps[Math.max(0,ps.length-4)];$("pressureTrend").textContent=delta>1?"↗ Налягането се покачва":delta< -1?"↘ Налягането спада":"→ Налягането е сравнително стабилно";$("pressureMeter").style.width=Math.max(0,Math.min(100,(c.pressure_msl-960)/80*100))+"%";$("pressureNote").textContent="Налягане, приведено към морското равнище. Тенденцията е ориентировъчна.";const now=new Date(),start=d.hourly.time.findIndex(t=>new Date(t)>=now);const ix=Math.max(0,start);$("hours").innerHTML=d.hourly.time.slice(ix,ix+24).map((t,j)=>{const i=ix+j,ww=weatherText(d.hourly.weather_code[i]);return `<div class="hour"><b>${new Date(t).toLocaleTimeString("bg-BG",{hour:"2-digit",minute:"2-digit"})}</b><div style="font-size:24px">${ww[0]}</div><b>${Math.round(d.hourly.temperature_2m[i])}°</b><div class="small">🌧️ ${d.hourly.precipitation_probability[i]??0}%</div></div>`}).join("");$("days").innerHTML=d.daily.time.slice(0,7).map((date,i)=>{const ww=weatherText(d.daily.weather_code[i]);return `<div class="day"><b>${new Date(date+"T12:00:00").toLocaleDateString("bg-BG",{weekday:"long",day:"numeric",month:"short"})}</b><div style="font-size:24px">${ww[0]}</div><div>${Math.round(d.daily.temperature_2m_max[i])}° / ${Math.round(d.daily.temperature_2m_min[i])}°</div><div class="small">${ww[1]}</div><div class="small">🌧️ ${d.daily.precipitation_probability_max[i]??0}%</div></div>`}).join("");const alerts=[];if(c.weather_code>=95)alerts.push("Гръмотевична буря е отчетена в текущия код на времето. Потърси безопасно място на закрито.");if(c.wind_gusts_10m>=60)alerts.push("Силни пориви на вятъра — закрепи леки предмети и бъди внимателен навън.");if(c.temperature_2m>=35)alerts.push("Много висока температура — избягвай продължително излагане на слънце.");if(c.temperature_2m<=-10)alerts.push("Много ниска температура — облечи се топло.");if(d.daily.precipitation_probability_max[0]>=80)alerts.push("Висока вероятност за валежи — вземи чадър.");$("alerts").innerHTML=alerts.length?alerts.map(a=>`<div class="alert warn">⚠️ ${a}</div>`).join(""):'<div class="alert info">Няма отчетени автоматични сигнали за опасни условия според наличните метеорологични показатели. Провери и официалните местни предупреждения.</div>';drawChart("tempChart",d.hourly.time.slice(ix,ix+24),d.hourly.temperature_2m.slice(ix,ix+24),"°C");drawChart("pressureChart",d.hourly.time.slice(ix,ix+24),d.hourly.pressure_msl.slice(ix,ix+24)," hPa");showMoon();$("weather").hidden=false;$("status").textContent="Прогнозата е заредена успешно!";if(city)cityPhoto(city)}
+function drawChart(id,labels,values,unit){const c=$(id),ctx=c.getContext("2d"),W=c.width,H=c.height;ctx.clearRect(0,0,W,H);const a=values.filter(Number.isFinite);if(!a.length)return;const min=Math.min(...a),max=Math.max(...a),range=max-min||1;ctx.strokeStyle="#ffffff55";ctx.fillStyle="#fff";ctx.font="14px Arial";ctx.beginPath();ctx.moveTo(42,12);ctx.lineTo(42,H-28);ctx.lineTo(W-8,H-28);ctx.stroke();ctx.fillText(Math.round(max)+unit,4,22);ctx.fillText(Math.round(min)+unit,4,H-34);ctx.strokeStyle="#ffcf55";ctx.lineWidth=3;ctx.beginPath();values.forEach((v,i)=>{if(!Number.isFinite(v))return;const x=45+i*(W-60)/Math.max(1,values.length-1),y=15+(max-v)/range*(H-48);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();ctx.fillStyle="#d4eaff";ctx.font="12px Arial";[0,Math.floor((labels.length-1)/2),labels.length-1].forEach(i=>{if(labels[i])ctx.fillText(new Date(labels[i]).toLocaleTimeString("bg-BG",{hour:"2-digit"}),45+i*(W-60)/Math.max(1,labels.length-1),H-8)})}
+function showMoon(){const syn=29.530588853,known=Date.UTC(2000,0,6,18,14),age=(((Date.now()-known)/86400000)%syn+syn)%syn,illum=(1-Math.cos(2*Math.PI*age/syn))/2*100;const p=age<1.85?"🌑 Новолуние":age<7.38?"🌒 Нарастващ сърп":age<9.22?"🌓 Първа четвърт":age<14.77?"🌔 Нарастваща луна":age<16.61?"🌕 Пълнолуние":age<22.15?"🌖 Намаляваща луна":age<23.99?"🌗 Последна четвърт":"🌘 Намаляващ сърп";$("moon").innerHTML=p+"<br>Осветеност: "+Math.round(illum)+"%<br>Възраст: "+age.toFixed(1)+" дни"}
+function locate(){if(!navigator.geolocation){$("status").textContent="Браузърът не поддържа местоположение.";return}$("status").textContent="Определям местоположението...";navigator.geolocation.getCurrentPosition(async p=>{try{await loadWeather(p.coords.latitude,p.coords.longitude,"Моето местоположение",null)}catch(e){$("status").textContent=e.message}},()=>{$("status").textContent="Разреши достъп до местоположението."})}
+function buildHoroscope(){const grid=$("zodiacGrid");signs.forEach((s,i)=>{const b=document.createElement("button");b.className="zodiac";b.type="button";b.textContent=s[0]+" "+s[1];b.addEventListener("click",()=>{document.querySelectorAll(".zodiac").forEach(x=>x.classList.remove("active"));b.classList.add("active");const h=horoscopes[i];$("horoscopeText").innerHTML=`<h3>${s[0]} ${s[1]}</h3><div class="small">${s[2]}</div><p>${h[0]}</p><b>✨ Съвет за деня:</b><p>${h[1]}</p><div class="small">Хороскопът е развлекателно съдържание, а не прогноза или гаранция за събития.</div>`});grid.appendChild(b)})}
+$("search").addEventListener("click",searchCity);$("locate").addEventListener("click",locate);$("city").addEventListener("keydown",e=>{if(e.key==="Enter")searchCity()});buildHoroscope();searchCity();
+</script></body></html>
