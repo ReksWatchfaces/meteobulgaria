@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "meteobulgaria",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-23",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/telegram*", "/health*"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "BOT_DATA",
+      "id": "f9e697b0b6e4453faca50e37fa81852b"
+    }
+  ]
+}
