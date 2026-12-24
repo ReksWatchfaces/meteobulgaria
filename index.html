@@ -435,4 +435,51 @@ $("pollenLoad").addEventListener("click",loadPollen);
 const radioAudio=$("radioAudio");$("miniBack").addEventListener("click",()=>$("radioPanel").scrollIntoView({behavior:"smooth",block:"start"}));$("miniToggle").onclick=()=>{if(radioAudio.paused)radioAudio.play().catch(()=>{});else radioAudio.pause()};radioAudio.addEventListener("play",()=>{$("miniToggle").textContent="Ⅱ";$("miniStation").textContent=$("radioNow").textContent;$("miniStation").dataset.station="1"});radioAudio.addEventListener("pause",()=>{$("miniToggle").textContent="▶"});radioAudio.addEventListener("ended",()=>{$("miniToggle").textContent="▶"});
 $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);const mins=Number($("radioSleep").value);if(mins>0)radioSleepTimer=setTimeout(()=>{radioAudio.pause();radioAudio.currentTime=0;$("radioSleep").value="0"},mins*60000)};
 
-</script></body></html>
+</script>
+<!-- Support the developer / Подкрепи разработчика -->
+<style>
+#supportSection{max-width:760px;margin:26px auto 18px;padding:20px;border:1px solid rgba(120,190,230,.35);border-radius:18px;background:linear-gradient(135deg,#183d5b,#0b2038);color:#fff;box-shadow:0 10px 28px #0003}
+#supportSection h2{margin:0 0 10px;font-size:21px;color:#fff}
+#supportSection p{color:#e0efff;line-height:1.55;margin:8px 0}
+#supportSection .supportDetails{display:grid;gap:9px;margin:16px 0}
+#supportSection .supportRow{padding:11px 13px;border-radius:12px;background:#071a30;border:1px solid #315573;overflow-wrap:anywhere}
+#supportSection .supportRow small{display:block;color:#a9c5dc;margin-bottom:4px}
+#supportSection .supportRow strong{color:#fff;font-size:15px}
+#supportSection .supportIban{font-size:17px;letter-spacing:.3px}
+#supportSection button{width:100%;padding:13px 16px;border:0;border-radius:12px;background:#72d6ff;color:#09213a;font-weight:800;font-size:16px;cursor:pointer}
+#supportSection .supportNote{font-size:12px;color:#b8cce0;text-align:center;margin-top:10px}
+</style>
+<section id="supportSection" aria-labelledby="supportTitle">
+<h2 id="supportTitle">❤️ Подкрепи МЕТЕО БЪЛГАРИЯ / Support METEO BULGARIA</h2>
+<p>Харесва ли ти програмата? Подкрепи разработката и бъдещите подобрения с доброволно дарение.</p>
+<p>Do you enjoy the app? Support its development and future improvements with a voluntary donation.</p>
+<div class="supportDetails">
+<div class="supportRow"><small>Титуляр на сметката / Account holder</small><strong>Георги Захариев / Georgi Zahariev</strong></div>
+<div class="supportRow"><small>Банка / Bank</small><strong>ОББ / United Bulgarian Bank (UBB)</strong></div>
+<div class="supportRow"><small>IBAN</small><strong class="supportIban" id="supportIban">BG79UBBS88884000902200</strong></div>
+</div>
+<button id="copySupportIban" type="button">Копирай IBAN / Copy IBAN</button>
+<p class="supportNote">Дарението е доброволно. / Donations are voluntary.</p>
+<p class="supportNote" id="supportCopyStatus" role="status" aria-live="polite"></p>
+</section>
+<script>
+(function(){
+const btn=document.getElementById("copySupportIban");
+if(!btn)return;
+btn.addEventListener("click",async function(){
+const value=document.getElementById("supportIban").textContent.trim();
+const status=document.getElementById("supportCopyStatus");
+try{
+if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);}
+else{
+const el=document.createElement("textarea");el.value=value;el.setAttribute("readonly","");
+el.style.position="fixed";el.style.opacity="0";document.body.appendChild(el);el.select();
+const ok=document.execCommand("copy");el.remove();if(!ok)throw new Error("copy failed");
+}
+status.textContent="IBAN е копиран. / IBAN copied.";
+}catch(e){status.textContent="Копирай IBAN ръчно. / Please copy the IBAN manually.";}
+});
+})();
+</script>
+<!-- End support section -->
+</body></html>
