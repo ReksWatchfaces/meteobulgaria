@@ -138,7 +138,11 @@ public class MainActivity extends Activity {
         }
         String selected = safeSound(sound);
         intent.putExtra("alarm_sound", selected);
-        if ("samsung".equals(selected)) intent.putExtra("alarm_channel", "meteobulgaria_alarm_samsung_v2");
+        if ("samsung".equals(selected)) {
+            intent.putExtra("alarm_channel", "meteobulgaria_alarm_samsung_v2");
+            Uri samsungUri = getSamsungMelodyUri();
+            if (samsungUri != null) intent.putExtra("alarm_sound_uri", samsungUri.toString());
+        }
         if ("custom".equals(selected)) {
             Uri custom = getCustomSoundUri();
             if (custom != null) intent.putExtra("alarm_channel", "meteobulgaria_alarm_custom_" + Integer.toHexString(custom.toString().hashCode()));
