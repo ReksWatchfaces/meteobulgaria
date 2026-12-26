@@ -22,6 +22,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.graphics.Color;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -89,9 +94,13 @@ public class MainActivity extends Activity {
         }
     }
 
-    private PendingIntent alarmPendingIntent(String label, String sound) {
+    private PendingIntent alarmPendingIntent(String label, String sound, double latitude, double longitude) {
         Intent intent = new Intent(this, AlarmReceiver.class);
         intent.putExtra("alarm_label", label);
+        if (latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
+            intent.putExtra("weather_lat", latitude);
+            intent.putExtra("weather_lon", longitude);
+        }
         String selected = safeSound(sound);
         intent.putExtra("alarm_sound", selected);
         if ("custom".equals(selected)) {
@@ -130,7 +139,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface public boolean setAlarm(long whenMillis, String label, String sound) {
+        @JavascriptInterface public boolean setAlarm(long whenMillis, String label, String sound, double latitude, double longitude) {
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST));
                 return false;
@@ -168,7 +177,7 @@ public class MainActivity extends Activity {
                 if (customUri == null) return false;
                 createCustomAlarmChannel(customUri);
             }
-            PendingIntent pending = alarmPendingIntent(safeLabel, selectedSound);
+            PendingIntent pending = alarmPendingIntent(safeLabel, selectedSound, latitude, longitude);
             if (Build.VERSION.SDK_INT >= 23) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pending);
             else manager.setExact(AlarmManager.RTC_WAKEUP, whenMillis, pending);
             return true;
@@ -176,7 +185,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void cancelAlarm() {
             AlarmManager manager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-            manager.cancel(alarmPendingIntent("МЕТЕО БЪЛГАРИЯ", "alarm"));
+            manager.cancel(alarmPendingIntent("МЕТЕО БЪЛГАРИЯ", "alarm", 0, 0));
         }
     }
 
