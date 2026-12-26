@@ -28,6 +28,9 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
 @media(prefers-reduced-motion:reduce){.wx-scene *{animation:none!important}}
 .language-row{display:flex;align-items:center;gap:10px;margin:10px 0 16px}.language-row label{white-space:nowrap}.language-row select{margin:0;max-width:260px}@media(max-width:480px){.language-row{align-items:stretch;flex-direction:column}.language-row select{max-width:none}}
 #miniBack{padding:8px 10px;border:1px solid #54718c;border-radius:9px;background:#0b2038;color:#f4f8ff}#miniBack:active{filter:brightness(1.25)}
+/* Road conditions section */
+.road-map-wrap{position:relative;width:100%;height:min(68vh,620px);min-height:390px;overflow:hidden;border:1px solid #315573;border-radius:16px;background:#071a30}
+.road-map-wrap iframe{width:100%;height:100%;border:0;background:#fff}.road-actions{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}.road-actions a,.road-actions button{display:inline-block;padding:11px 14px;border:0;border-radius:10px;background:#72d6ff;color:#09213a;font-weight:800;text-decoration:none}.road-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.road-legend .tile{padding:10px;border-radius:12px;font-size:13px}
 </style></head>
 <body><main>
 <div class="brand">☀️ МЕТЕО <span>БЪЛГАРИЯ</span></div>
@@ -48,6 +51,25 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
 <h2 id="windHeading">💨 Вятър</h2><section class="detail-grid"><div class="panel"><b id="directionLabel">Посока</b><p id="windDirection">—</p></div><div class="panel"><b id="gustLabel">Пориви</b><p id="windGust">—</p></div></section>
 <h2 id="pressureHeading">🧭 Барометър</h2><section class="detail-grid"><div class="panel"><b id="pressureLabel">Атмосферно налягане</b><p id="pressure">—</p><p id="pressureTrend">—</p></div></section>
 <h2 id="alertsHeading">⚠️ Предупреждения</h2><section class="panel" id="alerts"></section>
+<h2 id="roadTitle">🚗 Пътна обстановка</h2>
+<section class="hero" id="roadSection">
+  <p id="roadIntro" class="desc">Официална карта на АПИ с актуална информация за републиканските пътища.</p>
+  <div class="road-legend">
+    <div class="tile" id="roadHazards">⚠️ Опасности и инциденти</div>
+    <div class="tile" id="roadWorks">🚧 Ремонти и затворени участъци</div>
+    <div class="tile" id="roadRestrictions">⛔ Ограничения на движението</div>
+    <div class="tile" id="roadWeather">❄️ Пътни и зимни условия</div>
+    <div class="tile" id="roadPasses">🏔️ Проходи и обходни маршрути</div>
+    <div class="tile" id="roadTraffic">🚗 Натовареност и трафик</div>
+  </div>
+  <div class="road-actions">
+    <button type="button" id="roadRefresh">↻ Обнови картата</button>
+    <a id="roadOpen" href="https://traffic.api.bg/" target="_blank" rel="noopener noreferrer">Отвори картата на АПИ</a>
+  </div>
+  <div class="road-map-wrap"><iframe id="roadMap" title="Официална карта за пътната обстановка на АПИ" src="https://traffic.api.bg/" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
+  <p class="status" id="roadFootnote">Източник: Агенция „Пътна инфраструктура“. Данните се актуализират на всеки 15 минути.</p>
+</section>
+
 <h2 id="moonTitle"></h2>
 <section class="moon"><div class="ico" id="moonIcon">🌔</div><div><strong id="moonPhase">…</strong><p id="moonText"></p></div>
 <div class="moonstats">
@@ -106,6 +128,7 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
   </div>
   <div class="search" style="flex-wrap:wrap;margin-top:12px">
     <button id="radioPopular" type="button">Популярни</button>
+    <button id="radioBulgaria" type="button">🇧🇬 Български радиостанции</button>
     <button id="radioFavorites" type="button">Любими</button>
     <button id="radioClear" type="button">Изчисти</button>
   </div>
@@ -311,14 +334,21 @@ const radioLastKey="meteobulgaria_radio_last_station_v1";
 let radioSleepTimer=null;
 let radioStations=[];
 const radioFavs=()=>{try{return JSON.parse(localStorage.getItem(radioFavKey)||"[]")}catch{return []}};
-function radioTranslateUI(){const t=rt();$("radioTitle").textContent=t.title;$("radioIntro").textContent=t.intro;$("radioSearch").placeholder=t.search;$("radioSearchBtn").textContent=t.searchBtn;$("radioCountryLabel").textContent=t.country;$("radioLanguageLabel").textContent=t.language;$("radioPopular").textContent=t.popular;$("radioFavorites").textContent=t.favorites;$("radioClear").textContent=t.clear;$("radioNowLabel").textContent=t.now;$("radioDisclaimer").textContent=t.disclaimer;if(!$("radioNow").dataset.station)$("radioNow").textContent=t.none;}
+function radioTranslateUI(){const t=rt();$("radioTitle").textContent=t.title;$("radioIntro").textContent=t.intro;$("radioSearch").placeholder=t.search;$("radioSearchBtn").textContent=t.searchBtn;$("radioCountryLabel").textContent=t.country;$("radioLanguageLabel").textContent=t.language;$("radioPopular").textContent=t.popular;$("radioBulgaria").textContent=radioLocale()==="bg"?"🇧🇬 Български радиостанции":"🇧🇬 Bulgarian radio stations";$("radioFavorites").textContent=t.favorites;$("radioClear").textContent=t.clear;$("radioNowLabel").textContent=t.now;$("radioDisclaimer").textContent=t.disclaimer;if(!$("radioNow").dataset.station)$("radioNow").textContent=t.none;}
 const RADIO_API_HOSTS=["https://de1.api.radio-browser.info/json/","https://de2.api.radio-browser.info/json/","https://nl1.api.radio-browser.info/json/","https://at1.api.radio-browser.info/json/"];
 let radioApiHostIndex=0;
 async function radioApi(path){let lastError;for(let n=0;n<RADIO_API_HOSTS.length;n++){const base=RADIO_API_HOSTS[(radioApiHostIndex+n)%RADIO_API_HOSTS.length];try{const r=await fetch(base+path,{headers:{"Accept":"application/json"},cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();radioApiHostIndex=(radioApiHostIndex+n)%RADIO_API_HOSTS.length;return data;}catch(e){lastError=e;}}throw lastError||Error("Radio API unavailable");}
+const RADIO_COUNTRY_BG={"Bulgaria":"България","United States":"САЩ","United Kingdom":"Обединено кралство","Germany":"Германия","France":"Франция","Italy":"Италия","Spain":"Испания","Netherlands":"Нидерландия","Belgium":"Белгия","Austria":"Австрия","Switzerland":"Швейцария","Greece":"Гърция","Romania":"Румъния","Serbia":"Сърбия","North Macedonia":"Северна Македония","Turkey":"Турция","Russia":"Русия","Ukraine":"Украйна","Poland":"Полша","Czechia":"Чехия","Czech Republic":"Чехия","Slovakia":"Словакия","Hungary":"Унгария","Croatia":"Хърватия","Slovenia":"Словения","Portugal":"Португалия","Ireland":"Ирландия","Canada":"Канада","Australia":"Австралия","Japan":"Япония","China":"Китай","India":"Индия","Brazil":"Бразилия","Mexico":"Мексико","Argentina":"Аржентина","Sweden":"Швеция","Norway":"Норвегия","Denmark":"Дания","Finland":"Финландия","Iceland":"Исландия","Israel":"Израел","South Africa":"Южна Африка","New Zealand":"Нова Зеландия"};
+const RADIO_LANGUAGE_BG={"Bulgarian":"Български","English":"Английски","German":"Немски","French":"Френски","Spanish":"Испански","Italian":"Италиански","Russian":"Руски","Ukrainian":"Украински","Greek":"Гръцки","Turkish":"Турски","Romanian":"Румънски","Serbian":"Сръбски","Croatian":"Хърватски","Polish":"Полски","Czech":"Чешки","Slovak":"Словашки","Hungarian":"Унгарски","Dutch":"Нидерландски","Portuguese":"Португалски","Swedish":"Шведски","Norwegian":"Норвежки","Danish":"Датски","Finnish":"Фински","Arabic":"Арабски","Hebrew":"Иврит","Chinese":"Китайски","Japanese":"Японски","Korean":"Корейски","Hindi":"Хинди","Persian":"Персийски","Albanian":"Албански","Macedonian":"Македонски","Bosnian":"Босненски","Montenegrin":"Черногорски","Estonian":"Естонски","Latvian":"Латвийски","Lithuanian":"Литовски","Indonesian":"Индонезийски","Vietnamese":"Виетнамски","Thai":"Тайландски","Swahili":"Суахили"};
+const RADIO_LANGUAGE_CODES={"Bulgarian":"bg","English":"en","German":"de","French":"fr","Spanish":"es","Italian":"it","Russian":"ru","Ukrainian":"uk","Greek":"el","Turkish":"tr","Romanian":"ro","Serbian":"sr","Croatian":"hr","Polish":"pl","Czech":"cs","Slovak":"sk","Hungarian":"hu","Dutch":"nl","Portuguese":"pt","Swedish":"sv","Norwegian":"no","Danish":"da","Finnish":"fi","Arabic":"ar","Hebrew":"he","Chinese":"zh","Japanese":"ja","Korean":"ko","Hindi":"hi","Persian":"fa","Albanian":"sq","Macedonian":"mk","Bosnian":"bs","Montenegrin":"sr-ME","Estonian":"et","Latvian":"lv","Lithuanian":"lt","Indonesian":"id","Vietnamese":"vi","Thai":"th","Swahili":"sw","Icelandic":"is","Irish":"ga","Welsh":"cy","Catalan":"ca","Basque":"eu","Galician":"gl","Slovenian":"sl","Belarusian":"be","Armenian":"hy","Georgian":"ka","Azerbaijani":"az","Kazakh":"kk","Uzbek":"uz","Bengali":"bn","Tamil":"ta","Urdu":"ur","Nepali":"ne","Malay":"ms","Filipino":"fil","Afrikaans":"af","Amharic":"am","Kurdish":"ku","Latin":"la"};
+function radioCountryLabel(name,code){if(radioLocale()!=="bg")return name;if(code==="BG")return "🇧🇬 България";try{if(code&&code.length===2){const translated=new Intl.DisplayNames(["bg"],{type:"region"}).of(code);if(translated&&translated!==code)return translated;}}catch(e){}return RADIO_COUNTRY_BG[name]||name;}
+function radioLanguageLabel(name){if(radioLocale()!=="bg")return name;try{const code=RADIO_LANGUAGE_CODES[name];if(code){const translated=new Intl.DisplayNames(["bg"],{type:"language"}).of(code);if(translated&&translated!==code)return translated;}}catch(e){}return RADIO_LANGUAGE_BG[name]||name;}
 function radioOption(select,label,value){const o=document.createElement("option");o.value=value;o.textContent=label;select.append(o)}
-async function radioInitFilters(){const t=rt();radioOption($("radioCountry"),t.all,"");radioOption($("radioLanguage"),t.all,"");try{const [countries,languages]=await Promise.all([radioApi("countries?order=stationcount&reverse=true"),radioApi("languages?order=stationcount&reverse=true")]);countries.filter(x=>+x.stationcount>0).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>{const code=(x.iso_3166_1||"").toUpperCase();const o=document.createElement("option");o.value=code||x.name;o.textContent=x.name;o.dataset.country=x.name;$("radioCountry").append(o)});languages.filter(x=>+x.stationcount>0).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>radioOption($("radioLanguage"),x.name,x.name));}catch(e){$("radioStatus").textContent=t.error;}}
+async function radioInitFilters(){const t=rt();radioOption($("radioCountry"),t.all,"");radioOption($("radioLanguage"),t.all,"");try{const [countries,languages]=await Promise.all([radioApi("countries?order=stationcount&reverse=true"),radioApi("languages?order=stationcount&reverse=true")]);countries.filter(x=>+x.stationcount>0).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>{const code=(x.iso_3166_1||"").toUpperCase();const o=document.createElement("option");o.value=code||x.name;o.textContent=radioCountryLabel(x.name,code);o.dataset.country=x.name;$("radioCountry").append(o)});languages.filter(x=>+x.stationcount>0).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>radioOption($("radioLanguage"),radioLanguageLabel(x.name),x.name));}catch(e){$("radioStatus").textContent=t.error;}}
 function radioSafeUrl(raw){try{const u=new URL(raw);return ["https:","http:"].includes(u.protocol)?u.href:""}catch{return ""}}
-function radioRender(list){const t=rt(),root=$("radioResults");root.replaceChildren();if(!list.length){$("radioStatus").textContent=t.empty;return;}$("radioStatus").textContent=`${list.length} ${radioLocale()==="bg"?"станции":"stations"}`;const favs=radioFavs();list.slice(0,40).forEach(st=>{const card=document.createElement("div");card.className="tile";card.style.cssText="display:flex;gap:10px;align-items:center;padding:12px";const info=document.createElement("div");info.style.flex="1";const name=document.createElement("strong");name.textContent=st.name||"Radio";const meta=document.createElement("small");meta.style.cssText="display:block;color:#b8cce0;margin-top:4px";meta.textContent=[st.country,st.language,st.tags].filter(Boolean).join(" · ");info.append(name,meta);const play=document.createElement("button");play.type="button";play.textContent="▶ "+t.play;play.addEventListener("click",()=>radioPlay(st));const fav=document.createElement("button");fav.type="button";const saved=favs.includes(st.stationuuid);fav.textContent=saved?"★":"☆";fav.title=saved?t.remove:t.save;fav.addEventListener("click",()=>{let a=radioFavs();a=a.includes(st.stationuuid)?a.filter(x=>x!==st.stationuuid):[...a,st.stationuuid];localStorage.setItem(radioFavKey,JSON.stringify(a));fav.title=a.includes(st.stationuuid)?t.remove:t.save;fav.textContent=a.includes(st.stationuuid)?"★":"☆";});card.append(info,play,fav);root.append(card);});}
+const RADIO_BG_STATION_NAMES={"bnr horizont":"БНР Хоризонт","horizont":"БНР Хоризонт","hristo botev":"БНР Христо Ботев","radio plovdiv":"Радио Пловдив","bnr plovdiv":"БНР Радио Пловдив","bnr varna":"БНР Радио Варна","radio varna":"Радио Варна","bnr burgas":"БНР Радио Бургас","radio burgas":"Радио Бургас","bnr hristo botev":"БНР Христо Ботев","bnr radio":"Българско национално радио","radio sofia":"БНР Радио София","radio stara zagora":"БНР Радио Стара Загора","radio shumen":"БНР Радио Шумен","radio vidin":"БНР Радио Видин","radio blagoevgrad":"БНР Радио Благоевград","radio ruse":"БНР Радио Русе","radio fresh!":"Радио Фреш","fresh radio":"Радио Фреш","city":"Сити радио","radio energy":"Радио Енерджи","energy":"Радио Енерджи","radio 1 classic":"Радио 1 Класик","radio 1 rock":"Радио 1 Рок","radio k2":"Радио К2","radio melodija":"Радио Мелодия","radio bella":"Радио Бела","bnr blagoevgrad":"БНР Радио Благоевград","bnr shumen":"БНР Радио Шумен","bnr stara zagora":"БНР Радио Стара Загора","bnr vidin":"БНР Радио Видин","bnr ruse":"БНР Радио Русе","darik radio":"Дарик радио","n-joy":"Радио N-JOY","njoy":"Радио N-JOY","btv radio":"bTV Радио","b radio":"bTV Радио","jazz fm":"Джаз ФМ","classic fm":"Класик ФМ","z-rock":"Зи-Рок","bg radio":"БГ Радио","бг радио":"БГ Радио","radio 1":"Радио 1","radio 1 rock":"Радио 1 Рок","radio fresh":"Радио Фреш","fresh":"Радио Фреш","city radio":"Сити радио","radio city":"Сити радио","radio veselina":"Радио Веселина","veselina":"Радио Веселина","energy nrj":"Радио Енерджи","radio nova":"Радио Нова","radio tangra":"Радио Тангра","tangra mega rock":"Тангра Мега Рок","radio focus":"Радио Фокус"};
+function radioBulgarianName(st){const key=(st.name||"").trim().toLowerCase().replace(/\s+/g," ");return RADIO_BG_STATION_NAMES[key]||null;}
+function radioRender(list){const t=rt(),root=$("radioResults");root.replaceChildren();if(!list.length){$("radioStatus").textContent=t.empty;return;}$("radioStatus").textContent=`${list.length} ${radioLocale()==="bg"?"станции":"stations"}`;const favs=radioFavs();list.slice(0,40).forEach(st=>{const card=document.createElement("div");card.className="tile";card.style.cssText="display:flex;gap:10px;align-items:center;padding:12px";const info=document.createElement("div");info.style.flex="1";const name=document.createElement("strong");const isBg=radioLocale()==="bg"&&((st.countrycode||"").toUpperCase()==="BG"||String(st.country||"").toLowerCase()==="bulgaria");const bgName=isBg?radioBulgarianName(st):null;name.textContent=isBg?"🇧🇬 "+(bgName?bgName+" · "+(st.name||""):(st.name||"")):(st.name||"Radio");const meta=document.createElement("small");meta.style.cssText="display:block;color:#b8cce0;margin-top:4px";meta.textContent=[radioLocale()==="bg"&&isBg?"България":st.country,radioLocale()==="bg"?radioLanguageLabel(st.language||""):st.language,st.tags].filter(Boolean).join(" · ");info.append(name,meta);const play=document.createElement("button");play.type="button";play.textContent="▶ "+t.play;play.addEventListener("click",()=>radioPlay(st));const fav=document.createElement("button");fav.type="button";const saved=favs.includes(st.stationuuid);fav.textContent=saved?"★":"☆";fav.title=saved?t.remove:t.save;fav.addEventListener("click",()=>{let a=radioFavs();a=a.includes(st.stationuuid)?a.filter(x=>x!==st.stationuuid):[...a,st.stationuuid];localStorage.setItem(radioFavKey,JSON.stringify(a));fav.title=a.includes(st.stationuuid)?t.remove:t.save;fav.textContent=a.includes(st.stationuuid)?"★":"☆";});card.append(info,play,fav);root.append(card);});}
 let radioPlayToken=0,radioHls=null;
 function radioPlay(st){
  const audio=$("radioAudio"),token=++radioPlayToken;
@@ -369,7 +399,7 @@ async function radioSearch(mode="search"){const t=rt(),q=$("radioSearch").value.
  }else{const extra={};if(country){if(/^[A-Z]{2}$/.test(country))extra.countrycode=country;else extra.country=countryName||country;}data=await radioApi("stations/search?"+makeParams(extra).toString());}
  radioStations=data;radioRender(data);
  }catch(e){$("radioStatus").textContent=t.error+" · Провери връзката и опитай отново.";}}
-$("radioSearchBtn").addEventListener("click",()=>radioSearch());$("radioSearch").addEventListener("keydown",e=>{if(e.key==="Enter")radioSearch()});$("radioCountry").addEventListener("change",()=>radioSearch());$("radioLanguage").addEventListener("change",()=>radioSearch());$("radioPopular").addEventListener("click",()=>radioSearch("popular"));$("radioFavorites").addEventListener("click",()=>radioSearch("favorites"));$("radioClear").addEventListener("click",()=>{$("radioSearch").value="";$("radioCountry").value="";$("radioLanguage").value="";radioSearch()});
+$("radioSearchBtn").addEventListener("click",()=>radioSearch());$("radioSearch").addEventListener("keydown",e=>{if(e.key==="Enter")radioSearch()});$("radioCountry").addEventListener("change",()=>radioSearch());$("radioLanguage").addEventListener("change",()=>radioSearch());$("radioPopular").addEventListener("click",()=>radioSearch("popular"));$("radioBulgaria").addEventListener("click",()=>{$("radioCountry").value="BG";$("radioLanguage").value="";$("radioSearch").value="";radioSearch()});$("radioFavorites").addEventListener("click",()=>radioSearch("favorites"));$("radioClear").addEventListener("click",()=>{$("radioSearch").value="";$("radioCountry").value="";$("radioLanguage").value="";radioSearch()});
 new MutationObserver(radioTranslateUI).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});radioTranslateUI();radioInitFilters().then(()=>radioSearch("popular"));
 
 
@@ -461,6 +491,57 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
 /* Browser alarm controls for the Telegram Mini App / web version. */
 (()=>{const $=id=>document.getElementById(id);const english=(navigator.language||"").toLowerCase().startsWith("en");const tr=english?{title:"⏰ Alarm",intro:"Set an alarm and preview its sound.",name:"Alarm name",date:"Date",time:"Time",sound:"🔔 Sound",tone:"Default tone",file:"Sound from device",preview:"▶ Preview",pause:"⏸ Pause",stop:"■ Stop",pick:"📂 Choose sound from device",save:"Save alarm",cancel:"Turn off alarm",ready:"Preview works in the browser. Keep this page open for the alarm; allow notifications for an alert.",future:"Choose a future date and time.",saved:"Alarm scheduled in this open page.",off:"Alarm cancelled.",picked:"Audio file selected.",none:"Choose an audio file first.",paused:"Preview paused.",stopped:"Preview stopped."}:{title:"⏰ Аларма",intro:"Настрой аларма и прослушай избрания звук.",name:"Име на алармата",date:"Дата",time:"Час",sound:"🔔 Звук",tone:"Стандартен сигнал",file:"Звук от устройството",preview:"▶ Прослушай",pause:"⏸ Пауза",stop:"■ Стоп",pick:"📂 Избери звук от устройството",save:"Запази алармата",cancel:"Изключи алармата",ready:"Прослушването работи в браузъра. Остави страницата отворена и разреши известията за сигнал.",future:"Избери бъдещи дата и час.",saved:"Алармата е зададена в тази отворена страница.",off:"Алармата е изключена.",picked:"Избран е аудио файл.",none:"Първо избери аудио файл.",paused:"Прослушването е на пауза.",stopped:"Прослушването е спряно."};const ids={webAlarmTitle:"title",webAlarmIntro:"intro",webAlarmNameLabel:"name",webAlarmDateLabel:"date",webAlarmTimeLabel:"time",webAlarmSoundLabel:"sound",webAlarmPreview:"preview",webAlarmPause:"pause",webAlarmStop:"stop",webAlarmPick:"pick",webAlarmSave:"save",webAlarmCancel:"cancel"};Object.entries(ids).forEach(([id,k])=>{if($(id))$(id).textContent=tr[k]});const opts=$("webAlarmSound").options;opts[0].textContent=tr.tone;opts[1].textContent=tr.file;const pad=n=>String(n).padStart(2,"0"),now=new Date();$("webAlarmDate").value=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());$("webAlarmTime").value=pad(now.getHours())+":"+pad(now.getMinutes());let audio=null,objectUrl=null,osc=null,ctx=null,timer=null;const status=s=>$("webAlarmStatus").textContent=s;function stop(){if(audio){audio.pause();audio.currentTime=0;audio=null}if(osc){try{osc.stop()}catch{}osc=null}if(ctx){ctx.close().catch(()=>{});ctx=null}}$("webAlarmPick").onclick=()=>$("webAlarmFile").click();$("webAlarmFile").onchange=()=>{const f=$("webAlarmFile").files[0];if(f){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(f);$("webAlarmSound").value="file";status(tr.picked)}};$("webAlarmPreview").onclick=async()=>{stop();if($("webAlarmSound").value==="file"){if(!objectUrl){status(tr.none);return}audio=new Audio(objectUrl);audio.loop=true;try{await audio.play()}catch{}return}try{ctx=new(window.AudioContext||window.webkitAudioContext)();osc=ctx.createOscillator();const gain=ctx.createGain();osc.type="sine";osc.frequency.value=880;gain.gain.value=.08;osc.connect(gain);gain.connect(ctx.destination);osc.start()}catch{} };$("webAlarmPause").onclick=()=>{if(audio&&!audio.paused)audio.pause();else if(ctx&&ctx.state==="running")ctx.suspend();status(tr.paused)};$("webAlarmStop").onclick=()=>{stop();status(tr.stopped)};$("webAlarmSound").onchange=()=>{stop()};$("webAlarmSave").onclick=()=>{const when=new Date($("webAlarmDate").value+"T"+$("webAlarmTime").value).getTime();if(!Number.isFinite(when)||when<=Date.now()){status(tr.future);return}if(timer)clearTimeout(timer);const label=$("webAlarmName").value.trim()||"МЕТЕО БЪЛГАРИЯ";if("Notification"in window&&Notification.permission==="default")Notification.requestPermission();timer=setTimeout(()=>{if("Notification"in window&&Notification.permission==="granted")new Notification(label,{body:new Date().toLocaleString()});if($("webAlarmSound").value==="file"&&objectUrl){audio=new Audio(objectUrl);audio.loop=true;audio.play().catch(()=>{})}else{$("webAlarmPreview").click()}},when-Date.now());status(tr.saved)};$("webAlarmCancel").onclick=()=>{if(timer)clearTimeout(timer);timer=null;stop();status(tr.off)};status(tr.ready)})();
 
+// Road conditions: use the person's location and select the correct country's traffic source.
+(function(){
+ const $=id=>document.getElementById(id);
+ const english=(document.documentElement.lang||navigator.language||"bg").toLowerCase().startsWith("en");
+ const t=english?{
+  title:"🚗 Road conditions",intro:"Road conditions and traffic near your current location.",
+  hazards:"⚠️ Hazards and incidents",works:"🚧 Roadworks and closures",restrictions:"⛔ Traffic restrictions",
+  weather:"❄️ Road and winter conditions",passes:"🏔️ Mountain passes and detours",traffic:"🚗 Traffic congestion",
+  locating:"Detecting your location…",denied:"Location permission denied. Showing a general traffic map.",
+  failed:"Could not detect your location. Check location services and try again.",
+  bg:"Official Road Infrastructure Agency map for Bulgaria.",near:"Road conditions near you",
+  open:"Open traffic in Google Maps",source:"Sources: API for Bulgaria; Google Maps Traffic for other countries.",
+  refresh:"Refresh location",foot:"The displayed map depends on your location and country."
+ }:{
+  title:"🚗 Пътна обстановка",intro:"Пътна обстановка и трафик според текущото ти местоположение.",
+  hazards:"⚠️ Опасности и инциденти",works:"🚧 Ремонти и затворени участъци",restrictions:"⛔ Ограничения на движението",
+  weather:"❄️ Пътни и зимни условия",passes:"🏔️ Проходи и обходни маршрути",traffic:"🚗 Натовареност и трафик",
+  locating:"Определям местоположението…",denied:"Няма разрешение за местоположение. Показва се обща карта.",
+  failed:"Не успях да определя местоположението. Провери настройките за местоположение и опитай отново.",
+  bg:"Официална карта на Агенция „Пътна инфраструктура“ за България.",near:"Пътна обстановка близо до теб",
+  open:"Отвори трафика в Google Maps",source:"Източници: АПИ за България; Google Maps Traffic за други държави.",
+  refresh:"Обнови местоположението",foot:"Картата се избира според местоположението и държавата."
+ };
+ $("roadTitle").textContent=t.title;$("roadIntro").textContent=t.intro;
+ $("roadHazards").textContent=t.hazards;$("roadWorks").textContent=t.works;
+ $("roadRestrictions").textContent=t.restrictions;$("roadWeather").textContent=t.weather;
+ $("roadPasses").textContent=t.passes;$("roadTraffic").textContent=t.traffic;
+ $("roadRefresh").textContent="↻ "+t.refresh;$("roadOpen").textContent=t.open;
+ const status=$("roadFootnote"),frame=$("roadMap");
+ function show(data){
+  const country=String(data.country||"").toUpperCase(),lat=Number(data.lat),lon=Number(data.lon);
+  const hasCoords=Number.isFinite(lat)&&Number.isFinite(lon);
+  if(country==="BG"){ $("roadIntro").textContent=t.bg+(data.place?" · "+data.place:"");frame.src="https://traffic.api.bg/";$("roadOpen").href="https://traffic.api.bg/"; }
+  else if(hasCoords){$("roadIntro").textContent=t.near+(data.place?" · "+data.place:"")+(country?" ("+country+")":"");const u="https://www.google.com/maps/@?api=1&map_action=map&center="+encodeURIComponent(lat+","+lon)+"&zoom=13&layer=traffic";frame.src=u;$("roadOpen").href=u;}
+  else{frame.src="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";$("roadOpen").href="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";}
+  status.textContent=t.source+(data.place?" · "+data.place:"")+(country?" · "+country:"");
+ }
+ window.onRoadLocation=show;
+ window.onRoadLocationError=function(reason){status.textContent=reason==="permission"?t.denied:t.failed;frame.src="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";};
+ async function locate(){
+  status.textContent=t.locating;
+  if(window.AndroidRoad&&AndroidRoad.requestRoadLocation){AndroidRoad.requestRoadLocation();return;}
+  if(!navigator.geolocation){window.onRoadLocationError("no_location");return;}
+  navigator.geolocation.getCurrentPosition(async p=>{
+   const lat=p.coords.latitude,lon=p.coords.longitude;let country="",place="";
+   try{const r=await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+lat+"&longitude="+lon+"&localityLanguage="+(english?"en":"bg"));if(r.ok){const d=await r.json();country=d.countryCode||"";place=d.city||d.locality||d.principalSubdivision||"";}}catch(e){}
+   show({lat,lon,country,place});
+  },()=>window.onRoadLocationError("permission"),{enableHighAccuracy:true,timeout:12000,maximumAge:300000});
+ }
+ $("roadRefresh").addEventListener("click",locate);locate();
+})();
 </script>
 
 </body></html>
