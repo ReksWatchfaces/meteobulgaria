@@ -569,6 +569,4 @@ $("roadRefresh").addEventListener("click",locate);locate();
 </script>
 
 
-/* Remove legacy donation/support panels if an older template injects them. */
-(function(){const terms=["Подкрепи МЕТЕО БЪЛГАРИЯ","Support METEO BULGARIA","support its development","Подкрепи разработката и бъдещите подобрения"];document.querySelectorAll("body *").forEach(el=>{if(el.children.length===0&&terms.some(t=>(el.textContent||"").toLowerCase().includes(t.toLowerCase()))){const box=el.closest("section,aside,footer,article,.donation,.support,.credit")||el.parentElement;if(box&&box!==document.body)box.remove();}})})();
 </body></html>
