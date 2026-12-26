@@ -124,6 +124,16 @@ public class MainActivity extends Activity {
 
 
     public class RoadLocationBridge {
+        @JavascriptInterface public void openTrafficPortal(String url) {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://traffic.api.bg/road-status/"));
+                    startActivity(intent);
+                } catch (Exception ignored) {
+                    if (webView != null) webView.evaluateJavascript("window.location.href='https://traffic.api.bg/road-status/'", null);
+                }
+            });
+        }
         @JavascriptInterface public void requestRoadLocation() {
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
