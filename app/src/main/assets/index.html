@@ -498,18 +498,26 @@ const radioAudio=$("radioAudio");$("miniBack").addEventListener("click",()=>$("r
 $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);const mins=Number($("radioSleep").value);if(mins>0)radioSleepTimer=setTimeout(()=>{radioAudio.pause();radioAudio.currentTime=0;$("radioSleep").value="0"},mins*60000)};
 
 
-// Road information: use the phone/app language; Bulgarian for BG, English otherwise.
+// Road conditions follow the device's actual location and country.
 (function(){
+ const status=$("roadFootnote"), frame=$("roadMap"), open=$("roadOpen"), refresh=$("roadRefresh"), intro=$("roadIntro");
  const bg=lang==="bg";
- const labels=bg?{
-  title:"🚗 Пътна обстановка",intro:"Официална карта на АПИ с актуална информация за републиканските пътища.",hazards:"⚠️ Опасности и инциденти",works:"🚧 Ремонти и затворени участъци",restrictions:"⛔ Ограничения на движението",weather:"❄️ Пътни и зимни условия",passes:"🏔️ Проходи и обходни маршрути",traffic:"🚗 Натовареност и трафик",refresh:"↻ Обнови картата",open:"Отвори картата на АПИ",foot:"Източник: Агенция „Пътна инфраструктура“. Данните се актуализират на всеки 15 минути.",frame:"Официална карта за пътната обстановка на АПИ"
- }:{
-  title:"🚗 Road conditions",intro:"Official Road Infrastructure Agency map with current information about Bulgaria’s national roads.",hazards:"⚠️ Hazards and incidents",works:"🚧 Roadworks and closed sections",restrictions:"⛔ Traffic restrictions",weather:"❄️ Road and winter conditions",passes:"🏔️ Mountain passes and detours",traffic:"🚗 Traffic flow and congestion",refresh:"↻ Refresh map",open:"Open API traffic map",foot:"Source: Road Infrastructure Agency (API). Data is updated every 15 minutes.",frame:"Official API road conditions map"
- };
- const ids={roadTitle:"title",roadIntro:"intro",roadHazards:"hazards",roadWorks:"works",roadRestrictions:"restrictions",roadWeather:"weather",roadPasses:"passes",roadTraffic:"traffic",roadRefresh:"refresh",roadOpen:"open",roadFootnote:"foot"};
- Object.keys(ids).forEach(id=>{const el=$(id);if(el)el.textContent=labels[ids[id]];});
- const frame=$("roadMap");if(frame)frame.title=labels.frame;
- const refresh=$("roadRefresh");if(refresh)refresh.addEventListener("click",()=>{if(frame){const base="https://traffic.api.bg/";frame.src=base+"?refresh="+Date.now();}});
+ const t=bg?{locating:"Определям местоположението…",denied:"Няма разрешение за местоположение. Показва се обща карта.",failed:"Не успях да определя местоположението. Провери GPS и опитай отново.",api:"Официална карта на АПИ за България.",near:"Пътна обстановка близо до теб",traffic:"Отвори трафика в Google Maps",source:"Източник: АПИ за България; Google Maps Traffic за други държави.",refresh:"Обнови местоположението"}:{locating:"Detecting your location…",denied:"Location permission denied. Showing a general map.",failed:"Could not detect your location. Check GPS and try again.",api:"Official Road Infrastructure Agency map for Bulgaria.",near:"Road conditions near you",traffic:"Open traffic in Google Maps",source:"Sources: API for Bulgaria; Google Maps Traffic for other countries.",refresh:"Refresh location"};
+ function show(data){
+  const country=(data.country||"").toUpperCase(), isBG=country==="BG";
+  const center=data.lat+","+data.lon;
+  const traffic="https://www.google.com/maps/@?api=1&map_action=map&center="+encodeURIComponent(center)+"&zoom=13&layer=traffic";
+  if(isBG){if(intro)intro.textContent=t.api+(data.place?" "+data.place:"");if(frame)frame.src="https://traffic.api.bg/";}
+  else{if(intro)intro.textContent=t.near+(data.place?" · "+data.place:"")+(country?" ("+country+")":"");if(frame)frame.src=traffic;}
+  if(open){open.href=traffic;open.textContent=t.traffic;}
+  if(status)status.textContent=t.source+(data.place?" · "+data.place:"")+(country?" · "+country:"");
+ }
+ window.onRoadLocation=show;
+ window.onRoadLocationError=function(reason){if(status)status.textContent=reason==="permission"?t.denied:t.failed;if(frame)frame.src="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";};
+ function locate(){if(status)status.textContent=t.locating;if(window.AndroidRoad&&AndroidRoad.requestRoadLocation){AndroidRoad.requestRoadLocation();}else if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>show({lat:p.coords.latitude,lon:p.coords.longitude,country:"",place:""}),()=>window.onRoadLocationError("no_location"),{enableHighAccuracy:true,timeout:12000,maximumAge:300000});}else window.onRoadLocationError("no_location");}
+ if(refresh){refresh.textContent=t.refresh;refresh.addEventListener("click",locate);}
+ if(open)open.textContent=t.traffic;
+ locate();
 })();
 
 </script>
