@@ -71,6 +71,22 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
 <p id="horoscopeNote" class="status"></p>
 </section>
 
+<h2 id="alarmTitle">⏰ Аларма</h2>
+<section class="hero" id="alarmPanel">
+  <p id="alarmIntro" class="desc">Настрой еднократна аларма с известие и звук.</p>
+  <label for="alarmLabel" id="alarmLabelText">Име на алармата</label>
+  <input id="alarmLabel" type="text" maxlength="60" placeholder="Например: Време е да тръгвам" style="width:100%;padding:12px;border-radius:10px;border:1px solid #54718c;background:#071a30;color:white;margin:6px 0 12px">
+  <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0">
+    <div><label for="alarmDate" id="alarmDateText">Дата</label><input id="alarmDate" type="date" style="width:100%;padding:11px;border-radius:10px;margin-top:6px;background:#071a30;color:white;border:1px solid #54718c"></div>
+    <div><label for="alarmTime" id="alarmTimeText">Час</label><input id="alarmTime" type="time" style="width:100%;padding:11px;border-radius:10px;margin-top:6px;background:#071a30;color:white;border:1px solid #54718c"></div>
+  </div>
+  <div class="search" style="margin-top:12px">
+    <button id="alarmSet" type="button">Запази алармата</button>
+    <button id="alarmCancel" type="button">Изключи алармата</button>
+  </div>
+  <div id="alarmStatus" class="status" role="status" aria-live="polite">Алармата ще се покаже като известие на телефона.</div>
+</section>
+
 <h2 id="radioTitle">📻 Международно интернет радио</h2>
 <section class="hero" id="radioPanel">
   <p id="radioIntro" class="desc">Слушай радиостанции от цял свят. Избери държава, език или търси име.</p>
@@ -293,10 +309,16 @@ function radioTranslateUI(){const t=rt();$("radioTitle").textContent=t.title;$("
 const RADIO_API_HOSTS=["https://de1.api.radio-browser.info/json/","https://de2.api.radio-browser.info/json/","https://nl1.api.radio-browser.info/json/","https://at1.api.radio-browser.info/json/"];
 let radioApiHostIndex=0;
 async function radioApi(path){let lastError;for(let n=0;n<RADIO_API_HOSTS.length;n++){const base=RADIO_API_HOSTS[(radioApiHostIndex+n)%RADIO_API_HOSTS.length];try{const r=await fetch(base+path,{headers:{"Accept":"application/json"},cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();radioApiHostIndex=(radioApiHostIndex+n)%RADIO_API_HOSTS.length;return data;}catch(e){lastError=e;}}throw lastError||Error("Radio API unavailable");}
+const RADIO_COUNTRY_BG={"Bulgaria":"България","United States":"САЩ","United Kingdom":"Обединено кралство","Germany":"Германия","France":"Франция","Italy":"Италия","Spain":"Испания","Netherlands":"Нидерландия","Belgium":"Белгия","Austria":"Австрия","Switzerland":"Швейцария","Greece":"Гърция","Romania":"Румъния","Serbia":"Сърбия","North Macedonia":"Северна Македония","Turkey":"Турция","Russia":"Русия","Ukraine":"Украйна","Poland":"Полша","Czechia":"Чехия","Czech Republic":"Чехия","Slovakia":"Словакия","Hungary":"Унгария","Croatia":"Хърватия","Slovenia":"Словения","Portugal":"Португалия","Ireland":"Ирландия","Canada":"Канада","Australia":"Австралия","Japan":"Япония","China":"Китай","India":"Индия","Brazil":"Бразилия","Mexico":"Мексико","Argentina":"Аржентина","Sweden":"Швеция","Norway":"Норвегия","Denmark":"Дания","Finland":"Финландия","Iceland":"Исландия","Israel":"Израел","South Africa":"Южна Африка","New Zealand":"Нова Зеландия"};
+const RADIO_LANGUAGE_BG={"Bulgarian":"Български","English":"Английски","German":"Немски","French":"Френски","Spanish":"Испански","Italian":"Италиански","Russian":"Руски","Ukrainian":"Украински","Greek":"Гръцки","Turkish":"Турски","Romanian":"Румънски","Serbian":"Сръбски","Croatian":"Хърватски","Polish":"Полски","Czech":"Чешки","Slovak":"Словашки","Hungarian":"Унгарски","Dutch":"Нидерландски","Portuguese":"Португалски","Swedish":"Шведски","Norwegian":"Норвежки","Danish":"Датски","Finnish":"Фински","Arabic":"Арабски","Hebrew":"Иврит","Chinese":"Китайски","Japanese":"Японски","Korean":"Корейски","Hindi":"Хинди","Persian":"Персийски","Albanian":"Албански","Macedonian":"Македонски","Bosnian":"Босненски","Montenegrin":"Черногорски","Estonian":"Естонски","Latvian":"Латвийски","Lithuanian":"Литовски","Indonesian":"Индонезийски","Vietnamese":"Виетнамски","Thai":"Тайландски","Swahili":"Суахили"};
+function radioCountryLabel(name,code){return radioLocale()==="bg"?(code==="BG"?"🇧🇬 България":(RADIO_COUNTRY_BG[name]||name)):name;}
+function radioLanguageLabel(name){return radioLocale()==="bg"?(RADIO_LANGUAGE_BG[name]||name):name;}
 function radioOption(select,label,value){const o=document.createElement("option");o.value=value;o.textContent=label;select.append(o)}
-async function radioInitFilters(){const t=rt();radioOption($("radioCountry"),t.all,"");radioOption($("radioLanguage"),t.all,"");try{const [countries,languages]=await Promise.all([radioApi("countries?order=stationcount&reverse=true"),radioApi("languages?order=stationcount&reverse=true")]);countries.filter(x=>+x.stationcount>0).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>{const code=(x.iso_3166_1||"").toUpperCase();const o=document.createElement("option");o.value=code||x.name;o.textContent=x.name;o.dataset.country=x.name;$("radioCountry").append(o)});languages.filter(x=>+x.stationcount>0).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>radioOption($("radioLanguage"),x.name,x.name));}catch(e){$("radioStatus").textContent=t.error;}}
+async function radioInitFilters(){const t=rt();radioOption($("radioCountry"),t.all,"");radioOption($("radioLanguage"),t.all,"");try{const [countries,languages]=await Promise.all([radioApi("countries?order=stationcount&reverse=true"),radioApi("languages?order=stationcount&reverse=true")]);countries.filter(x=>+x.stationcount>0).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>{const code=(x.iso_3166_1||"").toUpperCase();const o=document.createElement("option");o.value=code||x.name;o.textContent=radioCountryLabel(x.name,code);o.dataset.country=x.name;$("radioCountry").append(o)});languages.filter(x=>+x.stationcount>0).sort((a,b)=>a.name.localeCompare(b.name)).forEach(x=>radioOption($("radioLanguage"),radioLanguageLabel(x.name),x.name));}catch(e){$("radioStatus").textContent=t.error;}}
 function radioSafeUrl(raw){try{const u=new URL(raw);return ["https:","http:"].includes(u.protocol)?u.href:""}catch{return ""}}
-function radioRender(list){const t=rt(),root=$("radioResults");root.replaceChildren();if(!list.length){$("radioStatus").textContent=t.empty;return;}$("radioStatus").textContent=`${list.length} ${radioLocale()==="bg"?"станции":"stations"}`;const favs=radioFavs();list.slice(0,40).forEach(st=>{const card=document.createElement("div");card.className="tile";card.style.cssText="display:flex;gap:10px;align-items:center;padding:12px";const info=document.createElement("div");info.style.flex="1";const name=document.createElement("strong");name.textContent=st.name||"Radio";const meta=document.createElement("small");meta.style.cssText="display:block;color:#b8cce0;margin-top:4px";meta.textContent=[st.country,st.language,st.tags].filter(Boolean).join(" · ");info.append(name,meta);const play=document.createElement("button");play.type="button";play.textContent="▶ "+t.play;play.addEventListener("click",()=>radioPlay(st));const fav=document.createElement("button");fav.type="button";const saved=favs.includes(st.stationuuid);fav.textContent=saved?"★":"☆";fav.title=saved?t.remove:t.save;fav.addEventListener("click",()=>{let a=radioFavs();a=a.includes(st.stationuuid)?a.filter(x=>x!==st.stationuuid):[...a,st.stationuuid];localStorage.setItem(radioFavKey,JSON.stringify(a));fav.title=a.includes(st.stationuuid)?t.remove:t.save;fav.textContent=a.includes(st.stationuuid)?"★":"☆";});card.append(info,play,fav);root.append(card);});}
+const RADIO_BG_STATION_NAMES={"bnr horizont":"БНР Хоризонт","horizont":"БНР Хоризонт","hristo botev":"БНР Христо Ботев","radio plovdiv":"Радио Пловдив","bnr plovdiv":"БНР Радио Пловдив","bnr varna":"БНР Радио Варна","radio varna":"Радио Варна","bnr burgas":"БНР Радио Бургас","radio burgas":"Радио Бургас","bnr blagoevgrad":"БНР Радио Благоевград","bnr shumen":"БНР Радио Шумен","bnr stara zagora":"БНР Радио Стара Загора","bnr vidin":"БНР Радио Видин","bnr ruse":"БНР Радио Русе","darik radio":"Дарик радио","n-joy":"Радио N-JOY","njoy":"Радио N-JOY","btv radio":"bTV Радио","b radio":"bTV Радио","jazz fm":"Джаз ФМ","classic fm":"Класик ФМ","z-rock":"Зи-Рок","bg radio":"БГ Радио","бг радио":"БГ Радио","radio 1":"Радио 1","radio 1 rock":"Радио 1 Рок","radio fresh":"Радио Фреш","fresh":"Радио Фреш","city radio":"Сити радио","radio city":"Сити радио","radio veselina":"Радио Веселина","veselina":"Радио Веселина","energy nrj":"Радио Енерджи","radio nova":"Радио Нова","radio tangra":"Радио Тангра","tangra mega rock":"Тангра Мега Рок","radio focus":"Радио Фокус"};
+function radioBulgarianName(st){const key=(st.name||"").trim().toLowerCase().replace(/\s+/g," ");return RADIO_BG_STATION_NAMES[key]||null;}
+function radioRender(list){const t=rt(),root=$("radioResults");root.replaceChildren();if(!list.length){$("radioStatus").textContent=t.empty;return;}$("radioStatus").textContent=`${list.length} ${radioLocale()==="bg"?"станции":"stations"}`;const favs=radioFavs();list.slice(0,40).forEach(st=>{const card=document.createElement("div");card.className="tile";card.style.cssText="display:flex;gap:10px;align-items:center;padding:12px";const info=document.createElement("div");info.style.flex="1";const name=document.createElement("strong");const isBg=radioLocale()==="bg"&&((st.countrycode||"").toUpperCase()==="BG"||String(st.country||"").toLowerCase()==="bulgaria");const bgName=isBg?radioBulgarianName(st):null;name.textContent=isBg?"🇧🇬 "+(bgName?bgName+" · "+(st.name||""):(st.name||"")):(st.name||"Radio");const meta=document.createElement("small");meta.style.cssText="display:block;color:#b8cce0;margin-top:4px";meta.textContent=[radioLocale()==="bg"&&isBg?"България":st.country,radioLocale()==="bg"?radioLanguageLabel(st.language||""):st.language,st.tags].filter(Boolean).join(" · ");info.append(name,meta);const play=document.createElement("button");play.type="button";play.textContent="▶ "+t.play;play.addEventListener("click",()=>radioPlay(st));const fav=document.createElement("button");fav.type="button";const saved=favs.includes(st.stationuuid);fav.textContent=saved?"★":"☆";fav.title=saved?t.remove:t.save;fav.addEventListener("click",()=>{let a=radioFavs();a=a.includes(st.stationuuid)?a.filter(x=>x!==st.stationuuid):[...a,st.stationuuid];localStorage.setItem(radioFavKey,JSON.stringify(a));fav.title=a.includes(st.stationuuid)?t.remove:t.save;fav.textContent=a.includes(st.stationuuid)?"★":"☆";});card.append(info,play,fav);root.append(card);});}
 let radioPlayToken=0,radioHls=null;
 function radioPlay(st){
  const audio=$("radioAudio"),token=++radioPlayToken;
@@ -455,35 +477,17 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
 </style>
 <section id="supportSection" aria-labelledby="supportTitle">
 <h2 id="supportTitle">❤️ Подкрепи МЕТЕО БЪЛГАРИЯ / Support METEO BULGARIA</h2>
-<p>Харесва ли ти програмата? Подкрепи разработката и бъдещите подобрения с доброволно дарение.</p>
-<p>Do you enjoy the app? Support its development and future improvements with a voluntary donation.</p>
-<div class="supportDetails">
-<div class="supportRow"><small>Титуляр на сметката / Account holder</small><strong>Георги Захариев / Georgi Zahariev</strong></div>
-<div class="supportRow"><small>Банка / Bank</small><strong>ОББ / United Bulgarian Bank (UBB)</strong></div>
-<div class="supportRow"><small>IBAN</small><strong class="supportIban" id="supportIban">BG79UBBS88884000902200</strong></div>
-</div>
-<button id="copySupportIban" type="button">Копирай IBAN / Copy IBAN</button>
-<p class="supportNote">Дарението е доброволно. / Donations are voluntary.</p>
-<p class="supportNote" id="supportCopyStatus" role="status" aria-live="polite"></p>
+<p>Харесва ли ти програмата? Подкрепи разработката и бъдещите подобрения.</p>
+<p>Do you enjoy the app? Support its development and future improvements.</p>
 </section>
+<!-- End support section -->
 <script>
 (function(){
-const btn=document.getElementById("copySupportIban");
-if(!btn)return;
-btn.addEventListener("click",async function(){
-const value=document.getElementById("supportIban").textContent.trim();
-const status=document.getElementById("supportCopyStatus");
-try{
-if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(value);}
-else{
-const el=document.createElement("textarea");el.value=value;el.setAttribute("readonly","");
-el.style.position="fixed";el.style.opacity="0";document.body.appendChild(el);el.select();
-const ok=document.execCommand("copy");el.remove();if(!ok)throw new Error("copy failed");
-}
-status.textContent="IBAN е копиран. / IBAN copied.";
-}catch(e){status.textContent="Копирай IBAN ръчно. / Please copy the IBAN manually.";}
-});
+const $a=id=>document.getElementById(id),d=$a("alarmDate"),t=$a("alarmTime");if(!d||!t)return;
+const now=new Date(),pad=n=>String(n).padStart(2,"0");
+d.value=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());t.value=pad(now.getHours())+":"+pad(now.getMinutes());
+$a("alarmSet").addEventListener("click",()=>{const when=new Date(d.value+"T"+t.value).getTime(),label=$a("alarmLabel").value.trim()||"МЕТЕО БЪЛГАРИЯ";if(!Number.isFinite(when)||when<=Date.now()){$a("alarmStatus").textContent="Избери бъдещи дата и час.";return;}if(!window.AndroidAlarm||!AndroidAlarm.setAlarm){$a("alarmStatus").textContent="Алармата е достъпна само в инсталираното приложение.";return;}AndroidAlarm.setAlarm(when,label);$a("alarmStatus").textContent="Алармата е зададена за "+d.value+" в "+t.value+".";});
+$a("alarmCancel").addEventListener("click",()=>{if(window.AndroidAlarm&&AndroidAlarm.cancelAlarm){AndroidAlarm.cancelAlarm();$a("alarmStatus").textContent="Алармата е изключена.";}});
 })();
 </script>
-<!-- End support section -->
 </body></html>
