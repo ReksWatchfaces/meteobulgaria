@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
     }
 
     private static String safeSound(String sound) {
-        return "notification".equals(sound) || "ringtone".equals(sound) || "custom".equals(sound) || "rooster".equals(sound) || "cuckoo".equals(sound) || "samsung".equals(sound) ? sound : "alarm";
+        return "notification".equals(sound) || "ringtone".equals(sound) || "custom".equals(sound) || "cuckoo".equals(sound) || "samsung".equals(sound) ? sound : "alarm";
     }
 
     private static int soundType(String sound) {
@@ -116,15 +116,15 @@ public class MainActivity extends Activity {
         AudioAttributes attributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-        String[] sounds = {"alarm", "notification", "ringtone", "rooster", "cuckoo", "samsung"};
-        String[] names = {"Стандартна аларма", "Кратко известие", "Мелодия", "Петел", "Кукувица", "Samsung мелодия"};
+        String[] sounds = {"alarm", "notification", "ringtone", "cuckoo", "samsung"};
+        String[] names = {"Стандартна аларма", "Кратко известие", "Мелодия", "Кукувица", "Samsung мелодия"};
         for (int i = 0; i < sounds.length; i++) {
             String id = "meteobulgaria_alarm_" + sounds[i] + ("samsung".equals(sounds[i]) ? "_v2" : "");
             if (manager.getNotificationChannel(id) == null) {
                 NotificationChannel channel = new NotificationChannel(id, "Аларма – " + names[i], NotificationManager.IMPORTANCE_HIGH);
                 channel.setDescription("Звуково известие от МЕТЕО БЪЛГАРИЯ");
                 channel.enableVibration(true);
-                Uri sound = "rooster".equals(sounds[i]) ? Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.rooster_crow) : "cuckoo".equals(sounds[i]) ? Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.cuckoo_call) : "samsung".equals(sounds[i]) ? getSamsungMelodyUri() : RingtoneManager.getDefaultUri(soundType(sounds[i]));
+                Uri sound = "cuckoo".equals(sounds[i]) ? Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.cuckoo_call) : "samsung".equals(sounds[i]) ? getSamsungMelodyUri() : RingtoneManager.getDefaultUri(soundType(sounds[i]));
                 if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
                 channel.setSound(sound, attributes);
                 manager.createNotificationChannel(channel);
@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 stopPreviewSound();
                 try {
-                    if ("rooster".equals(sound) || "cuckoo".equals(sound)) { previewPlayer = MediaPlayer.create(MainActivity.this, "rooster".equals(sound) ? R.raw.rooster_crow : R.raw.cuckoo_call); if (previewPlayer == null) throw new IllegalStateException("Sound unavailable"); previewPlayer.setOnCompletionListener(mp -> stopPreviewSound()); previewPlayer.start(); return; }
+                    if ("cuckoo".equals(sound)) { previewPlayer = MediaPlayer.create(MainActivity.this, R.raw.cuckoo_call); if (previewPlayer == null) throw new IllegalStateException("Sound unavailable"); previewPlayer.setOnCompletionListener(mp -> stopPreviewSound()); previewPlayer.start(); return; }
                     Uri uri = "custom".equals(sound) ? getCustomSoundUri() : "samsung".equals(sound) ? getSamsungMelodyUri() : RingtoneManager.getDefaultUri(soundType(sound));
                     if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
                     previewPlayer = new MediaPlayer();
