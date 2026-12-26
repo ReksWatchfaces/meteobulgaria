@@ -6,9 +6,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.database.Cursor;
-import android.content.ContentUris;
-import android.provider.MediaStore;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.RingtoneManager;
@@ -31,27 +28,6 @@ public class AlarmReceiver extends BroadcastReceiver {
         return "notification".equals(sound) || "ringtone".equals(sound) || "custom".equals(sound) || "rooster".equals(sound) || "cuckoo".equals(sound) || "samsung".equals(sound) ? sound : "alarm";
     }
 
-    private static Uri getSamsungMelodyUri(Context context) {
-        Cursor cursor = null;
-        try {
-            String[] projection = {MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE};
-            cursor = context.getContentResolver().query(MediaStore.Audio.Media.INTERNAL_CONTENT_URI, projection, null, null, MediaStore.Audio.Media.TITLE + " ASC");
-            while (cursor != null && cursor.moveToNext()) {
-                String title = cursor.getString(1);
-                if (title != null) {
-                    String normalized = title.toLowerCase(Locale.ROOT);
-                    if (normalized.contains("over the horizon") || normalized.contains("samsung")) {
-                        long id = cursor.getLong(0);
-                        return ContentUris.withAppendedId(MediaStore.Audio.Media.INTERNAL_CONTENT_URI, id);
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-        } finally {
-            if (cursor != null) cursor.close();
-        }
-        return RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-    }
 
     private static String weatherCondition(int code, boolean english) {
         if (code == 0) return english ? "Clear" : "Ясно";
@@ -228,7 +204,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                         .setPriority(Notification.PRIORITY_MAX)
                         .setVibrate(new long[]{0, 700, 350, 700});
                 if (Build.VERSION.SDK_INT < 26) {
-                    Uri sound = "rooster".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.rooster_crow) : "cuckoo".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.cuckoo_call) : "samsung".equals(soundChoice) ? getSamsungMelodyUri(app) : RingtoneManager.getDefaultUri("ringtone".equals(soundChoice) ? RingtoneManager.TYPE_RINGTONE : "notification".equals(soundChoice) ? RingtoneManager.TYPE_NOTIFICATION : RingtoneManager.TYPE_ALARM);
+                    Uri sound = "rooster".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.rooster_crow) : "cuckoo".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.cuckoo_call) : "samsung".equals(soundChoice) && alarmIntent.getStringExtra("alarm_sound_uri") != null ? Uri.parse(alarmIntent.getStringExtra("alarm_sound_uri")) : RingtoneManager.getDefaultUri("ringtone".equals(soundChoice) || "samsung".equals(soundChoice) ? RingtoneManager.TYPE_RINGTONE : "notification".equals(soundChoice) ? RingtoneManager.TYPE_NOTIFICATION : RingtoneManager.TYPE_ALARM);
                     if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
                     builder.setSound(sound);
                 }
