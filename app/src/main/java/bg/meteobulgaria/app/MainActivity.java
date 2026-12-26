@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
+import android.media.Ringtone;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -25,12 +26,13 @@ import android.graphics.Color;
 public class MainActivity extends Activity {
     private WebView webView;
     private static final int NOTIFICATION_PERMISSION_REQUEST = 4102;
+    private Ringtone previewRingtone;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.rgb(7,20,38));
         getWindow().setNavigationBarColor(Color.rgb(7,20,38));
-        createAlarmChannel();
+        createAlarmChannels();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST);
         }
@@ -50,19 +52,47 @@ public class MainActivity extends Activity {
         else webView.restoreState(state);
     }
 
-    private void createAlarmChannel() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (manager.getNotificationChannel("meteobulgaria_alarm") == null) {
-                NotificationChannel channel = new NotificationChannel("meteobulgaria_alarm", "Аларми МЕТЕО БЪЛГАРИЯ", NotificationManager.IMPORTANCE_HIGH);
-                channel.setDescription("Звукови известия от алармата на МЕТЕО БЪЛГАРИЯ");
+    private static String safeSound(String sound) {
+        return "notification".equals(sound) || "ringtone".equals(sound) ? sound : "alarm";
+    }
+
+    private static int soundType(String sound) {
+        switch (safeSound(sound)) {
+            case "notification": return RingtoneManager.TYPE_NOTIFICATION;
+            case "ringtone": return RingtoneManager.TYPE_RINGTONE;
+            default: return RingtoneManager.TYPE_ALARM;
+        }
+    }
+
+    private void createAlarmChannels() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        AudioAttributes attributes = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+        String[] sounds = {"alarm", "notification", "ringtone"};
+        String[] names = {"Стандартна аларма", "Кратко известие", "Мелодия"};
+        for (int i = 0; i < sounds.length; i++) {
+            String id = "meteobulgaria_alarm_" + sounds[i];
+            if (manager.getNotificationChannel(id) == null) {
+                NotificationChannel channel = new NotificationChannel(id, "Аларма – " + names[i], NotificationManager.IMPORTANCE_HIGH);
+                channel.setDescription("Звуково известие от МЕТЕО БЪЛГАРИЯ");
                 channel.enableVibration(true);
-                Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                Uri sound = RingtoneManager.getDefaultUri(soundType(sounds[i]));
                 if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-                channel.setSound(sound, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                channel.setSound(sound, attributes);
                 manager.createNotificationChannel(channel);
             }
         }
+    }
+
+    private PendingIntent alarmPendingIntent(String label, String sound) {
+        Intent intent = new Intent(this, AlarmReceiver.class);
+        intent.putExtra("alarm_label", label);
+        intent.putExtra("alarm_sound", safeSound(sound));
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(this, 4103, intent, flags);
     }
 
     private PendingIntent alarmPendingIntent(String label) {
@@ -106,7 +136,7 @@ public class MainActivity extends Activity {
                 return false;
             }
             String safeLabel = label == null || label.trim().isEmpty() ? "МЕТЕО БЪЛГАРИЯ" : label.trim();
-            PendingIntent pending = alarmPendingIntent(safeLabel);
+            PendingIntent pending = alarmPendingIntent(safeLabel, sound);
             if (Build.VERSION.SDK_INT >= 23) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pending);
             else manager.setExact(AlarmManager.RTC_WAKEUP, whenMillis, pending);
             return true;
@@ -114,7 +144,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void cancelAlarm() {
             AlarmManager manager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-            manager.cancel(alarmPendingIntent("МЕТЕО БЪЛГАРИЯ"));
+            manager.cancel(alarmPendingIntent("МЕТЕО БЪЛГАРИЯ", "alarm"));
         }
     }
 
