@@ -86,8 +86,10 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
       <option value="alarm">Стандартна аларма</option>
       <option value="notification">Кратко известие</option>
       <option value="ringtone">Мелодия</option>
+      <option value="custom">Звук от телефона</option>
     </select>
     <button id="alarmPreview" type="button">▶ Прослушай</button>
+    <button id="alarmPickSound" type="button">Избери от телефона</button>
     <button id="alarmStopPreview" type="button">■ Стоп</button>
   </div>
   <div class="search" style="margin-top:12px">
@@ -491,6 +493,8 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
 const $a=id=>document.getElementById(id),d=$a("alarmDate"),t=$a("alarmTime");if(!d||!t)return;
 const now=new Date(),pad=n=>String(n).padStart(2,"0");
 d.value=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());t.value=pad(now.getHours())+":"+pad(now.getMinutes());
+window.onPhoneSoundPicked=function(){$a("alarmSound").value="custom";$a("alarmStatus").textContent="Избран е звук от телефона. Натисни „Прослушай“, за да го чуеш.";};
+$a("alarmPickSound").addEventListener("click",()=>{if(window.AndroidAlarm&&AndroidAlarm.pickPhoneSound){AndroidAlarm.pickPhoneSound();}else{$a("alarmStatus").textContent="Изборът на звук е достъпен в инсталираното приложение.";} });
 $a("alarmPreview").addEventListener("click",()=>{const sound=$a("alarmSound").value;if(window.AndroidAlarm&&AndroidAlarm.previewSound){AndroidAlarm.previewSound(sound);$a("alarmStatus").textContent="Прослушваш избрания звук.";}else{$a("alarmStatus").textContent="Прослушването е достъпно в инсталираното приложение.";}});
 $a("alarmStopPreview").addEventListener("click",()=>{if(window.AndroidAlarm&&AndroidAlarm.stopPreviewSound)AndroidAlarm.stopPreviewSound();$a("alarmStatus").textContent="Прослушването е спряно. Можеш да избереш друг звук.";});
 $a("alarmSound").addEventListener("change",()=>{if(window.AndroidAlarm&&AndroidAlarm.stopPreviewSound)AndroidAlarm.stopPreviewSound();$a("alarmStatus").textContent="Избран е нов звук. Натисни „Прослушай“, за да го чуеш.";});
