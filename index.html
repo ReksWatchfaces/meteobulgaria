@@ -521,34 +521,52 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
  $("roadPasses").textContent=t.passes;$("roadTraffic").textContent=t.traffic;
  $("roadRefresh").textContent="↻ "+t.refresh;$("roadOpen").textContent=t.open;
  const status=$("roadFootnote"),info=$("roadPortalInfo"),link=$("roadOpen");
- link.href=portal;
- function openPortal(){
-  if(window.AndroidRoad&&AndroidRoad.openTrafficPortal){AndroidRoad.openTrafficPortal(portal);return;}
-  const w=window.open(portal,"_blank","noopener");
-  if(!w) location.href=portal;
+let currentRoadPlace="",currentRoadCountry="";
+ function openPortal(url){
+  const target=url||portal;
+  if(window.AndroidRoad&&AndroidRoad.openTrafficPortal){AndroidRoad.openTrafficPortal(target);return;}
+  const w=window.open(target,"_blank","noopener");
+  if(!w) location.href=target;
  }
- link.addEventListener("click",function(e){e.preventDefault();openPortal();});
+ link.href=portal;
+ link.addEventListener("click",function(e){e.preventDefault();openPortal(portal);});
  function show(data){
-  const country=String(data.country||"").toUpperCase(),lat=Number(data.lat),lon=Number(data.lon);
+  currentRoadCountry=String(data.country||"").toUpperCase();currentRoadPlace=String(data.place||"");
+  const lat=Number(data.lat),lon=Number(data.lon);
   if(Number.isFinite(lat)&&Number.isFinite(lon))window.currentWeatherCoords={lat,lon};
-  $("roadIntro").textContent=t.intro+(data.place?" · "+data.place:"")+(country?" · "+country:"");
-  status.textContent=t.source+(data.place?" · "+data.place:"")+(country?" · "+country:"");
-  if(info)info.textContent=english?"The selected category will open the official API portal. Choose its matching map layer there.":"Избраната категория ще отвори официалния портал на АПИ. Там избери съответния слой от картата.";
+  $("roadIntro").textContent=t.intro+(currentRoadPlace?" · "+currentRoadPlace:"")+(currentRoadCountry?" · "+currentRoadCountry:"");
+  status.textContent=t.source+(currentRoadPlace?" · "+currentRoadPlace:"")+(currentRoadCountry?" · "+currentRoadCountry:"");
+  if(info)info.textContent=english?"Choose a category to open a matching location-based map search.":"Избери категория, за да се отвори отделно търсене на карта според местоположението.";
  }
  window.onRoadLocation=show;
  window.onRoadLocationError=function(reason){status.textContent=reason==="permission"?t.denied:t.failed;};
  const categoryNames={roadHazards:t.hazards,roadWorks:t.works,roadRestrictions:t.restrictions,roadWeather:t.weather,roadPasses:t.passes,roadTraffic:t.traffic};
+ const categoryQueries={
+  roadHazards:english?"road accidents incidents hazards":"пътни произшествия инциденти опасности",
+  roadWorks:english?"roadworks road construction road closures":"пътни ремонти строителство затворени пътища",
+  roadRestrictions:english?"road traffic restrictions road closures":"ограничения на движението затворени пътища",
+  roadWeather:english?"winter road conditions snow ice flooding":"зимна пътна обстановка сняг лед наводнения",
+  roadPasses:english?"mountain passes road detours":"планински проходи обходни маршрути",
+  roadTraffic:english?"traffic congestion traffic jams":"трафик задръствания натоварено движение"
+ };
  document.querySelectorAll(".road-category").forEach(button=>{
   button.addEventListener("click",()=>{
    document.querySelectorAll(".road-category").forEach(item=>item.setAttribute("aria-pressed","false"));
    button.setAttribute("aria-pressed","true");
-   const selected=categoryNames[button.dataset.category]||button.textContent.trim();
-   status.textContent=(english?"Selected category: ":"Избрана категория: ")+selected+". "+t.source;
-   if(info)info.textContent=(english?"Opening the official API portal for: ":"Отваряне на официалния портал на АПИ за: ")+selected;
-   openPortal();
+   const key=button.dataset.category,selected=categoryNames[key]||button.textContent.trim();
+   const coords=window.currentWeatherCoords||{},lat=Number(coords.lat),lon=Number(coords.lon);
+   let place=currentRoadPlace+(currentRoadCountry?" "+currentRoadCountry:"");
+   if(Number.isFinite(lat)&&Number.isFinite(lon))place+=" "+lat+","+lon;
+   if(!place.trim())place=english?"Bulgaria":"България";
+   const query=categoryQueries[key]+" "+place;
+   const target="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(query);
+   link.href=target;link.textContent=english?"Open selected category map":"Отвори картата за избраната категория";
+   status.textContent=(english?"Selected category: ":"Избрана категория: ")+selected;
+   if(info)info.textContent=(english?"Location-based map search: ":"Търсене на карта според местоположението: ")+query;
+   openPortal(target);
   });
  });
- function locate(){
+  function locate(){
   status.textContent=t.locating;
   if(window.AndroidRoad&&AndroidRoad.requestRoadLocation){AndroidRoad.requestRoadLocation();return;}
   if(!navigator.geolocation){window.onRoadLocationError("no_location");return;}
