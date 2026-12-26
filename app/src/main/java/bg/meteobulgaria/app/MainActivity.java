@@ -7,6 +7,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
+import android.database.Cursor;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
@@ -82,6 +83,30 @@ public class MainActivity extends Activity {
         }
     }
 
+    private Uri getSamsungMelodyUri() {
+        RingtoneManager manager = new RingtoneManager(this);
+        manager.setType(RingtoneManager.TYPE_RINGTONE);
+        Cursor cursor = null;
+        try {
+            cursor = manager.getCursor();
+            for (int i = 0; cursor != null && i < cursor.getCount(); i++) {
+                cursor.moveToPosition(i);
+                String title = cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX);
+                if (title != null) {
+                    String normalized = title.toLowerCase(Locale.ROOT);
+                    if (normalized.contains("over the horizon") || normalized.contains("samsung")) {
+                        Uri match = manager.getRingtoneUri(i);
+                        if (match != null) return match;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        return RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+    }
+
     private void createAlarmChannels() {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -91,12 +116,12 @@ public class MainActivity extends Activity {
         String[] sounds = {"alarm", "notification", "ringtone", "rooster", "cuckoo", "samsung"};
         String[] names = {"Стандартна аларма", "Кратко известие", "Мелодия", "Петел", "Кукувица", "Samsung мелодия"};
         for (int i = 0; i < sounds.length; i++) {
-            String id = "meteobulgaria_alarm_" + sounds[i];
+            String id = "meteobulgaria_alarm_" + sounds[i] + ("samsung".equals(sounds[i]) ? "_v2" : "");
             if (manager.getNotificationChannel(id) == null) {
                 NotificationChannel channel = new NotificationChannel(id, "Аларма – " + names[i], NotificationManager.IMPORTANCE_HIGH);
                 channel.setDescription("Звуково известие от МЕТЕО БЪЛГАРИЯ");
                 channel.enableVibration(true);
-                Uri sound = "rooster".equals(sounds[i]) ? Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.rooster_crow) : "cuckoo".equals(sounds[i]) ? Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.cuckoo_call) : RingtoneManager.getDefaultUri(soundType(sounds[i]));
+                Uri sound = "rooster".equals(sounds[i]) ? Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.rooster_crow) : "cuckoo".equals(sounds[i]) ? Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.cuckoo_call) : "samsung".equals(sounds[i]) ? getSamsungMelodyUri() : RingtoneManager.getDefaultUri(soundType(sounds[i]));
                 if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
                 channel.setSound(sound, attributes);
                 manager.createNotificationChannel(channel);
@@ -113,6 +138,7 @@ public class MainActivity extends Activity {
         }
         String selected = safeSound(sound);
         intent.putExtra("alarm_sound", selected);
+        if ("samsung".equals(selected)) intent.putExtra("alarm_channel", "meteobulgaria_alarm_samsung_v2");
         if ("custom".equals(selected)) {
             Uri custom = getCustomSoundUri();
             if (custom != null) intent.putExtra("alarm_channel", "meteobulgaria_alarm_custom_" + Integer.toHexString(custom.toString().hashCode()));
@@ -127,10 +153,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void openTrafficPortal(String url) {
             runOnUiThread(() -> {
                 try {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://traffic.api.bg/road-status/"));
+                    Uri target = Uri.parse(url == null ? "" : url);
+                    String host = target.getHost() == null ? "" : target.getHost().toLowerCase(Locale.ROOT);
+                    boolean allowed = "https".equalsIgnoreCase(target.getScheme()) &&
+                            ("traffic.api.bg".equals(host) || "www.google.com".equals(host) || "google.com".equals(host));
+                    if (!allowed) target = Uri.parse("https://traffic.api.bg/road-status/");
+                    Intent intent = new Intent(Intent.ACTION_VIEW, target);
                     startActivity(intent);
                 } catch (Exception ignored) {
-                    if (webView != null) webView.evaluateJavascript("window.location.href='https://traffic.api.bg/road-status/'", null);
+                    if (webView != null) webView.evaluateJavascript("window.location.href=" + JSONObject.quote("https://traffic.api.bg/road-status/"), null);
                 }
             });
         }
@@ -203,7 +234,7 @@ public class MainActivity extends Activity {
                 stopPreviewSound();
                 try {
                     if ("rooster".equals(sound) || "cuckoo".equals(sound)) { previewPlayer = MediaPlayer.create(MainActivity.this, "rooster".equals(sound) ? R.raw.rooster_crow : R.raw.cuckoo_call); if (previewPlayer == null) throw new IllegalStateException("Sound unavailable"); previewPlayer.setOnCompletionListener(mp -> stopPreviewSound()); previewPlayer.start(); return; }
-                    Uri uri = "custom".equals(sound) ? getCustomSoundUri() : RingtoneManager.getDefaultUri(soundType(sound));
+                    Uri uri = "custom".equals(sound) ? getCustomSoundUri() : "samsung".equals(sound) ? getSamsungMelodyUri() : RingtoneManager.getDefaultUri(soundType(sound));
                     if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
                     previewPlayer = new MediaPlayer();
                     previewPlayer.setDataSource(MainActivity.this, uri);
