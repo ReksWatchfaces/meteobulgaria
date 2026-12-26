@@ -100,6 +100,7 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
   </div>
   <div class="search" style="flex-wrap:wrap;margin-top:12px">
     <button id="radioPopular" type="button">Популярни</button>
+    <button id="radioBulgaria" type="button">🇧🇬 Български радиостанции</button>
     <button id="radioFavorites" type="button">Любими</button>
     <button id="radioClear" type="button">Изчисти</button>
   </div>
@@ -305,7 +306,7 @@ const radioLastKey="meteobulgaria_radio_last_station_v1";
 let radioSleepTimer=null;
 let radioStations=[];
 const radioFavs=()=>{try{return JSON.parse(localStorage.getItem(radioFavKey)||"[]")}catch{return []}};
-function radioTranslateUI(){const t=rt();$("radioTitle").textContent=t.title;$("radioIntro").textContent=t.intro;$("radioSearch").placeholder=t.search;$("radioSearchBtn").textContent=t.searchBtn;$("radioCountryLabel").textContent=t.country;$("radioLanguageLabel").textContent=t.language;$("radioPopular").textContent=t.popular;$("radioFavorites").textContent=t.favorites;$("radioClear").textContent=t.clear;$("radioNowLabel").textContent=t.now;$("radioDisclaimer").textContent=t.disclaimer;if(!$("radioNow").dataset.station)$("radioNow").textContent=t.none;}
+function radioTranslateUI(){const t=rt();$("radioTitle").textContent=t.title;$("radioIntro").textContent=t.intro;$("radioSearch").placeholder=t.search;$("radioSearchBtn").textContent=t.searchBtn;$("radioCountryLabel").textContent=t.country;$("radioLanguageLabel").textContent=t.language;$("radioPopular").textContent=t.popular;$("radioBulgaria").textContent=radioLocale()==="bg"?"🇧🇬 Български радиостанции":"🇧🇬 Bulgarian radio stations";$("radioFavorites").textContent=t.favorites;$("radioClear").textContent=t.clear;$("radioNowLabel").textContent=t.now;$("radioDisclaimer").textContent=t.disclaimer;if(!$("radioNow").dataset.station)$("radioNow").textContent=t.none;}
 const RADIO_API_HOSTS=["https://de1.api.radio-browser.info/json/","https://de2.api.radio-browser.info/json/","https://nl1.api.radio-browser.info/json/","https://at1.api.radio-browser.info/json/"];
 let radioApiHostIndex=0;
 async function radioApi(path){let lastError;for(let n=0;n<RADIO_API_HOSTS.length;n++){const base=RADIO_API_HOSTS[(radioApiHostIndex+n)%RADIO_API_HOSTS.length];try{const r=await fetch(base+path,{headers:{"Accept":"application/json"},cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const data=await r.json();radioApiHostIndex=(radioApiHostIndex+n)%RADIO_API_HOSTS.length;return data;}catch(e){lastError=e;}}throw lastError||Error("Radio API unavailable");}
@@ -370,7 +371,7 @@ async function radioSearch(mode="search"){const t=rt(),q=$("radioSearch").value.
  }else{const extra={};if(country){if(/^[A-Z]{2}$/.test(country))extra.countrycode=country;else extra.country=countryName||country;}data=await radioApi("stations/search?"+makeParams(extra).toString());}
  radioStations=data;radioRender(data);
  }catch(e){$("radioStatus").textContent=t.error+" · Провери връзката и опитай отново.";}}
-$("radioSearchBtn").addEventListener("click",()=>radioSearch());$("radioSearch").addEventListener("keydown",e=>{if(e.key==="Enter")radioSearch()});$("radioCountry").addEventListener("change",()=>radioSearch());$("radioLanguage").addEventListener("change",()=>radioSearch());$("radioPopular").addEventListener("click",()=>radioSearch("popular"));$("radioFavorites").addEventListener("click",()=>radioSearch("favorites"));$("radioClear").addEventListener("click",()=>{$("radioSearch").value="";$("radioCountry").value="";$("radioLanguage").value="";radioSearch()});
+$("radioSearchBtn").addEventListener("click",()=>radioSearch());$("radioSearch").addEventListener("keydown",e=>{if(e.key==="Enter")radioSearch()});$("radioCountry").addEventListener("change",()=>radioSearch());$("radioLanguage").addEventListener("change",()=>radioSearch());$("radioPopular").addEventListener("click",()=>radioSearch("popular"));$("radioBulgaria").addEventListener("click",()=>{$("radioCountry").value="BG";$("radioLanguage").value="";$("radioSearch").value="";radioSearch()});$("radioFavorites").addEventListener("click",()=>radioSearch("favorites"));$("radioClear").addEventListener("click",()=>{$("radioSearch").value="";$("radioCountry").value="";$("radioLanguage").value="";radioSearch()});
 new MutationObserver(radioTranslateUI).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});radioTranslateUI();radioInitFilters().then(()=>radioSearch("popular"));
 
 
