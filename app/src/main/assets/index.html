@@ -496,26 +496,56 @@ const radioAudio=$("radioAudio");$("miniBack").addEventListener("click",()=>$("r
 $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);const mins=Number($("radioSleep").value);if(mins>0)radioSleepTimer=setTimeout(()=>{radioAudio.pause();radioAudio.currentTime=0;$("radioSleep").value="0"},mins*60000)};
 
 
-// Road conditions follow the device's actual location and country.
+// Road conditions: use the person's location and select the correct country's traffic source.
 (function(){
- const status=$("roadFootnote"), frame=$("roadMap"), open=$("roadOpen"), refresh=$("roadRefresh"), intro=$("roadIntro");
- const bg=lang==="bg";
- const t=bg?{locating:"Определям местоположението…",denied:"Няма разрешение за местоположение. Показва се обща карта.",failed:"Не успях да определя местоположението. Провери GPS и опитай отново.",api:"Официална карта на АПИ за България.",near:"Пътна обстановка близо до теб",traffic:"Отвори трафика в Google Maps",source:"Източник: АПИ за България; Google Maps Traffic за други държави.",refresh:"Обнови местоположението"}:{locating:"Detecting your location…",denied:"Location permission denied. Showing a general map.",failed:"Could not detect your location. Check GPS and try again.",api:"Official Road Infrastructure Agency map for Bulgaria.",near:"Road conditions near you",traffic:"Open traffic in Google Maps",source:"Sources: API for Bulgaria; Google Maps Traffic for other countries.",refresh:"Refresh location"};
+ const $=id=>document.getElementById(id);
+ const english=(document.documentElement.lang||navigator.language||"bg").toLowerCase().startsWith("en");
+ const t=english?{
+  title:"🚗 Road conditions",intro:"Road conditions and traffic near your current location.",
+  hazards:"⚠️ Hazards and incidents",works:"🚧 Roadworks and closures",restrictions:"⛔ Traffic restrictions",
+  weather:"❄️ Road and winter conditions",passes:"🏔️ Mountain passes and detours",traffic:"🚗 Traffic congestion",
+  locating:"Detecting your location…",denied:"Location permission denied. Showing a general traffic map.",
+  failed:"Could not detect your location. Check location services and try again.",
+  bg:"Official Road Infrastructure Agency map for Bulgaria.",near:"Road conditions near you",
+  open:"Open traffic in Google Maps",source:"Sources: API for Bulgaria; Google Maps Traffic for other countries.",
+  refresh:"Refresh location",foot:"The displayed map depends on your location and country."
+ }:{
+  title:"🚗 Пътна обстановка",intro:"Пътна обстановка и трафик според текущото ти местоположение.",
+  hazards:"⚠️ Опасности и инциденти",works:"🚧 Ремонти и затворени участъци",restrictions:"⛔ Ограничения на движението",
+  weather:"❄️ Пътни и зимни условия",passes:"🏔️ Проходи и обходни маршрути",traffic:"🚗 Натовареност и трафик",
+  locating:"Определям местоположението…",denied:"Няма разрешение за местоположение. Показва се обща карта.",
+  failed:"Не успях да определя местоположението. Провери настройките за местоположение и опитай отново.",
+  bg:"Официална карта на Агенция „Пътна инфраструктура“ за България.",near:"Пътна обстановка близо до теб",
+  open:"Отвори трафика в Google Maps",source:"Източници: АПИ за България; Google Maps Traffic за други държави.",
+  refresh:"Обнови местоположението",foot:"Картата се избира според местоположението и държавата."
+ };
+ $("roadTitle").textContent=t.title;$("roadIntro").textContent=t.intro;
+ $("roadHazards").textContent=t.hazards;$("roadWorks").textContent=t.works;
+ $("roadRestrictions").textContent=t.restrictions;$("roadWeather").textContent=t.weather;
+ $("roadPasses").textContent=t.passes;$("roadTraffic").textContent=t.traffic;
+ $("roadRefresh").textContent="↻ "+t.refresh;$("roadOpen").textContent=t.open;
+ const status=$("roadFootnote"),frame=$("roadMap");
  function show(data){
-  const country=(data.country||"").toUpperCase(), isBG=country==="BG";
-  const center=data.lat+","+data.lon;
-  const traffic="https://www.google.com/maps/@?api=1&map_action=map&center="+encodeURIComponent(center)+"&zoom=13&layer=traffic";
-  if(isBG){if(intro)intro.textContent=t.api+(data.place?" "+data.place:"");if(frame)frame.src="https://traffic.api.bg/";}
-  else{if(intro)intro.textContent=t.near+(data.place?" · "+data.place:"")+(country?" ("+country+")":"");if(frame)frame.src=traffic;}
-  if(open){open.href=traffic;open.textContent=t.traffic;}
-  if(status)status.textContent=t.source+(data.place?" · "+data.place:"")+(country?" · "+country:"");
+  const country=String(data.country||"").toUpperCase(),lat=Number(data.lat),lon=Number(data.lon);
+  const hasCoords=Number.isFinite(lat)&&Number.isFinite(lon);
+  if(country==="BG"){ $("roadIntro").textContent=t.bg+(data.place?" · "+data.place:"");frame.src="https://traffic.api.bg/";$("roadOpen").href="https://traffic.api.bg/"; }
+  else if(hasCoords){$("roadIntro").textContent=t.near+(data.place?" · "+data.place:"")+(country?" ("+country+")":"");const u="https://www.google.com/maps/@?api=1&map_action=map&center="+encodeURIComponent(lat+","+lon)+"&zoom=13&layer=traffic";frame.src=u;$("roadOpen").href=u;}
+  else{frame.src="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";$("roadOpen").href="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";}
+  status.textContent=t.source+(data.place?" · "+data.place:"")+(country?" · "+country:"");
  }
  window.onRoadLocation=show;
- window.onRoadLocationError=function(reason){if(status)status.textContent=reason==="permission"?t.denied:t.failed;if(frame)frame.src="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";};
- function locate(){if(status)status.textContent=t.locating;if(window.AndroidRoad&&AndroidRoad.requestRoadLocation){AndroidRoad.requestRoadLocation();}else if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>show({lat:p.coords.latitude,lon:p.coords.longitude,country:"",place:""}),()=>window.onRoadLocationError("no_location"),{enableHighAccuracy:true,timeout:12000,maximumAge:300000});}else window.onRoadLocationError("no_location");}
- if(refresh){refresh.textContent=t.refresh;refresh.addEventListener("click",locate);}
- if(open)open.textContent=t.traffic;
- locate();
+ window.onRoadLocationError=function(reason){status.textContent=reason==="permission"?t.denied:t.failed;frame.src="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";};
+ async function locate(){
+  status.textContent=t.locating;
+  if(window.AndroidRoad&&AndroidRoad.requestRoadLocation){AndroidRoad.requestRoadLocation();return;}
+  if(!navigator.geolocation){window.onRoadLocationError("no_location");return;}
+  navigator.geolocation.getCurrentPosition(async p=>{
+   const lat=p.coords.latitude,lon=p.coords.longitude;let country="",place="";
+   try{const r=await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+lat+"&longitude="+lon+"&localityLanguage="+(english?"en":"bg"));if(r.ok){const d=await r.json();country=d.countryCode||"";place=d.city||d.locality||d.principalSubdivision||"";}}catch(e){}
+   show({lat,lon,country,place});
+  },()=>window.onRoadLocationError("permission"),{enableHighAccuracy:true,timeout:12000,maximumAge:300000});
+ }
+ $("roadRefresh").addEventListener("click",locate);locate();
 })();
 
 </script>
