@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.database.Cursor;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.RingtoneManager;
@@ -26,6 +27,30 @@ import org.json.JSONObject;
 public class AlarmReceiver extends BroadcastReceiver {
     private static String safeSound(String sound) {
         return "notification".equals(sound) || "ringtone".equals(sound) || "custom".equals(sound) || "rooster".equals(sound) || "cuckoo".equals(sound) || "samsung".equals(sound) ? sound : "alarm";
+    }
+
+    private static Uri getSamsungMelodyUri(Context context) {
+        RingtoneManager manager = new RingtoneManager(context);
+        manager.setType(RingtoneManager.TYPE_RINGTONE);
+        Cursor cursor = null;
+        try {
+            cursor = manager.getCursor();
+            for (int i = 0; cursor != null && i < cursor.getCount(); i++) {
+                cursor.moveToPosition(i);
+                String title = cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX);
+                if (title != null) {
+                    String normalized = title.toLowerCase(Locale.ROOT);
+                    if (normalized.contains("over the horizon") || normalized.contains("samsung")) {
+                        Uri match = manager.getRingtoneUri(i);
+                        if (match != null) return match;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        return RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
     }
 
     private static String weatherCondition(int code, boolean english) {
@@ -53,7 +78,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 String immediateLabel = alarmIntent.getStringExtra("alarm_label");
                 if (immediateLabel == null || immediateLabel.trim().isEmpty()) immediateLabel = "МЕТЕО БЪЛГАРИЯ";
                 String immediateChannel = alarmIntent.getStringExtra("alarm_channel");
-                if (immediateChannel == null || immediateChannel.isEmpty()) immediateChannel = "meteobulgaria_alarm_" + safeSound(alarmIntent.getStringExtra("alarm_sound"));
+                if (immediateChannel == null || immediateChannel.isEmpty()) immediateChannel = "meteobulgaria_alarm_" + safeSound(alarmIntent.getStringExtra("alarm_sound")) + ("samsung".equals(safeSound(alarmIntent.getStringExtra("alarm_sound"))) ? "_v2" : "");
                 NotificationManager immediateManager = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
                 Intent openApp = new Intent(app, MainActivity.class);
                 openApp.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -181,7 +206,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                 NotificationManager manager = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
                 String soundChoice = safeSound(alarmIntent.getStringExtra("alarm_sound"));
                 String channelId = alarmIntent.getStringExtra("alarm_channel");
-                if (channelId == null || channelId.isEmpty()) channelId = "meteobulgaria_alarm_" + soundChoice;
+                if (channelId == null || channelId.isEmpty()) channelId = "meteobulgaria_alarm_" + soundChoice + ("samsung".equals(soundChoice) ? "_v2" : "");
                 if (Build.VERSION.SDK_INT >= 33 && app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
                 Intent open = new Intent(app, MainActivity.class);
                 open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -203,7 +228,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                         .setPriority(Notification.PRIORITY_MAX)
                         .setVibrate(new long[]{0, 700, 350, 700});
                 if (Build.VERSION.SDK_INT < 26) {
-                    Uri sound = "rooster".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.rooster_crow) : "cuckoo".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.cuckoo_call) : RingtoneManager.getDefaultUri("samsung".equals(soundChoice) || "ringtone".equals(soundChoice) ? RingtoneManager.TYPE_RINGTONE : "notification".equals(soundChoice) ? RingtoneManager.TYPE_NOTIFICATION : RingtoneManager.TYPE_ALARM);
+                    Uri sound = "rooster".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.rooster_crow) : "cuckoo".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.cuckoo_call) : "samsung".equals(soundChoice) ? getSamsungMelodyUri(app) : RingtoneManager.getDefaultUri("ringtone".equals(soundChoice) ? RingtoneManager.TYPE_RINGTONE : "notification".equals(soundChoice) ? RingtoneManager.TYPE_NOTIFICATION : RingtoneManager.TYPE_ALARM);
                     if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
                     builder.setSound(sound);
                 }
