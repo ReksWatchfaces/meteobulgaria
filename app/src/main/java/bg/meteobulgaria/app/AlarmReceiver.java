@@ -22,7 +22,8 @@ public class AlarmReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         String soundChoice = safeSound(intent.getStringExtra("alarm_sound"));
-        String channelId = "meteobulgaria_alarm_" + soundChoice;
+        String channelId = intent.getStringExtra("alarm_channel");
+        if (channelId == null || channelId.isEmpty()) channelId = "meteobulgaria_alarm_" + soundChoice;
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
 
         String label = intent.getStringExtra("alarm_label");
