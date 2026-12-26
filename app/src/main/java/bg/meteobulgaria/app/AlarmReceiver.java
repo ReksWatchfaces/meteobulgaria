@@ -15,7 +15,9 @@ import android.net.Uri;
 import android.os.Build;
 
 public class AlarmReceiver extends BroadcastReceiver {
-    private static String safeSound(String sound) {\n        return "notification".equals(sound) || "ringtone".equals(sound) ? sound : "alarm";\n    }
+    private static String safeSound(String sound) {
+        return "notification".equals(sound) || "ringtone".equals(sound) ? sound : "alarm";
+    }
 
     @Override public void onReceive(Context context, Intent intent) {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
