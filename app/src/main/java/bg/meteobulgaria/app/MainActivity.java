@@ -27,6 +27,9 @@ public class MainActivity extends Activity {
     private WebView webView;
     private static final int NOTIFICATION_PERMISSION_REQUEST = 4102;
     private Ringtone previewRingtone;
+    private static final int PICK_ALARM_SOUND = 4105;
+    private static final String PREFS = "alarm_settings";
+    private static final String CUSTOM_SOUND = "custom_sound_uri";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -53,7 +56,7 @@ public class MainActivity extends Activity {
     }
 
     private static String safeSound(String sound) {
-        return "notification".equals(sound) || "ringtone".equals(sound) ? sound : "alarm";
+        return "notification".equals(sound) || "ringtone".equals(sound) || "custom".equals(sound) ? sound : "alarm";
     }
 
     private static int soundType(String sound) {
@@ -89,18 +92,30 @@ public class MainActivity extends Activity {
     private PendingIntent alarmPendingIntent(String label, String sound) {
         Intent intent = new Intent(this, AlarmReceiver.class);
         intent.putExtra("alarm_label", label);
-        intent.putExtra("alarm_sound", safeSound(sound));
+        String selected = safeSound(sound);
+        intent.putExtra("alarm_sound", selected);
+        if ("custom".equals(selected)) {
+            Uri custom = getCustomSoundUri();
+            if (custom != null) intent.putExtra("alarm_channel", "meteobulgaria_alarm_custom_" + Integer.toHexString(custom.toString().hashCode()));
+        }
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         return PendingIntent.getBroadcast(this, 4103, intent, flags);
     }
 
     public class AlarmBridge {
+        @JavascriptInterface public void pickPhoneSound() {
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType("audio/*");
+            startActivityForResult(pick, PICK_ALARM_SOUND);
+        }
+
         @JavascriptInterface public void previewSound(String sound) {
             runOnUiThread(() -> {
                 try {
                     if (previewRingtone != null) previewRingtone.stop();
-                    Uri uri = RingtoneManager.getDefaultUri(soundType(sound));
+                    Uri uri = "custom".equals(sound) ? getCustomSoundUri() : RingtoneManager.getDefaultUri(soundType(sound));
                     if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
                     previewRingtone = RingtoneManager.getRingtone(MainActivity.this, uri);
                     if (previewRingtone != null) previewRingtone.play();
@@ -108,7 +123,14 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface public void stopPreviewSound() {\n            runOnUiThread(() -> {\n                try { if (previewRingtone != null) { previewRingtone.stop(); previewRingtone = null; } }\n                catch (Exception ignored) { }\n            });\n        }\n\n        @JavascriptInterface public boolean setAlarm(long whenMillis, String label, String sound) {
+        @JavascriptInterface public void stopPreviewSound() {
+            runOnUiThread(() -> {
+                try { if (previewRingtone != null) { previewRingtone.stop(); previewRingtone = null; } }
+                catch (Exception ignored) { }
+            });
+        }
+
+        @JavascriptInterface public boolean setAlarm(long whenMillis, String label, String sound) {
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST));
                 return false;
@@ -140,7 +162,13 @@ public class MainActivity extends Activity {
                 return false;
             }
             String safeLabel = label == null || label.trim().isEmpty() ? "МЕТЕО БЪЛГАРИЯ" : label.trim();
-            PendingIntent pending = alarmPendingIntent(safeLabel, sound);
+            String selectedSound = safeSound(sound);
+            if ("custom".equals(selectedSound)) {
+                Uri customUri = getCustomSoundUri();
+                if (customUri == null) return false;
+                createCustomAlarmChannel(customUri);
+            }
+            PendingIntent pending = alarmPendingIntent(safeLabel, selectedSound);
             if (Build.VERSION.SDK_INT >= 23) manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pending);
             else manager.setExact(AlarmManager.RTC_WAKEUP, whenMillis, pending);
             return true;
@@ -149,6 +177,35 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void cancelAlarm() {
             AlarmManager manager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
             manager.cancel(alarmPendingIntent("МЕТЕО БЪЛГАРИЯ", "alarm"));
+        }
+    }
+
+    private Uri getCustomSoundUri() {
+        String value = getSharedPreferences(PREFS, MODE_PRIVATE).getString(CUSTOM_SOUND, null);
+        return value == null ? null : Uri.parse(value);
+    }
+
+    private void createCustomAlarmChannel(Uri soundUri) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        String id = "meteobulgaria_alarm_custom_" + Integer.toHexString(soundUri.toString().hashCode());
+        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager.getNotificationChannel(id) == null) {
+            AudioAttributes attributes = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+            NotificationChannel channel = new NotificationChannel(id, "Аларма – звук от телефона", NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription("Избран звук от телефона");
+            channel.enableVibration(true);
+            channel.setSound(soundUri, attributes);
+            manager.createNotificationChannel(channel);
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_ALARM_SOUND && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri uri = data.getData();
+            try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Exception ignored) { }
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(CUSTOM_SOUND, uri.toString()).apply();
+            if (webView != null) webView.evaluateJavascript("window.onPhoneSoundPicked && window.onPhoneSoundPicked()", null);
         }
     }
 
