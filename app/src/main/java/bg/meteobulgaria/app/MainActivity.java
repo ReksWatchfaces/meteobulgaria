@@ -95,16 +95,20 @@ public class MainActivity extends Activity {
         return PendingIntent.getBroadcast(this, 4103, intent, flags);
     }
 
-    private PendingIntent alarmPendingIntent(String label) {
-        Intent intent = new Intent(this, AlarmReceiver.class);
-        intent.putExtra("alarm_label", label);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
-        return PendingIntent.getBroadcast(this, 4103, intent, flags);
-    }
-
     public class AlarmBridge {
-        @JavascriptInterface public boolean setAlarm(long whenMillis, String label) {
+        @JavascriptInterface public void previewSound(String sound) {
+            runOnUiThread(() -> {
+                try {
+                    if (previewRingtone != null) previewRingtone.stop();
+                    Uri uri = RingtoneManager.getDefaultUri(soundType(sound));
+                    if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                    previewRingtone = RingtoneManager.getRingtone(MainActivity.this, uri);
+                    if (previewRingtone != null) previewRingtone.play();
+                } catch (Exception ignored) { }
+            });
+        }
+
+        @JavascriptInterface public boolean setAlarm(long whenMillis, String label, String sound) {
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST));
                 return false;
