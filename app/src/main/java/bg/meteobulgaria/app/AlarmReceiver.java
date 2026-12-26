@@ -15,19 +15,12 @@ import android.net.Uri;
 import android.os.Build;
 
 public class AlarmReceiver extends BroadcastReceiver {
-    private static final String CHANNEL_ID = "meteobulgaria_alarm";
+    private static String safeSound(String sound) {\n        return "notification".equals(sound) || "ringtone".equals(sound) ? sound : "alarm";\n    }
 
     @Override public void onReceive(Context context, Intent intent) {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "Аларми МЕТЕО БЪЛГАРИЯ", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("Известия от алармата на МЕТЕО БЪЛГАРИЯ");
-            channel.enableVibration(true);
-            Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-            if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-            channel.setSound(sound, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            manager.createNotificationChannel(channel);
-        }
+        String soundChoice = safeSound(intent.getStringExtra("alarm_sound"));
+        String channelId = "meteobulgaria_alarm_" + soundChoice;
         if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
 
         String label = intent.getStringExtra("alarm_label");
@@ -39,7 +32,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         PendingIntent contentIntent = PendingIntent.getActivity(context, 4104, open, flags);
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(context, CHANNEL_ID)
+                ? new Notification.Builder(context, channelId)
                 : new Notification.Builder(context);
         builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle("⏰ " + label)
