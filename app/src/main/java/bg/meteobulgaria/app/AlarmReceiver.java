@@ -45,6 +45,36 @@ public class AlarmReceiver extends BroadcastReceiver {
         final PendingResult pendingResult = goAsync();
         final Context app = context.getApplicationContext();
         final Intent alarmIntent = intent;
+
+        // Show the alarm immediately. Weather lookup runs afterwards and updates
+        // the same notification, so a slow network cannot suppress the alarm.
+        try {
+            if (Build.VERSION.SDK_INT < 33 || app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                String immediateLabel = alarmIntent.getStringExtra("alarm_label");
+                if (immediateLabel == null || immediateLabel.trim().isEmpty()) immediateLabel = "МЕТЕО БЪЛГАРИЯ";
+                String immediateChannel = alarmIntent.getStringExtra("alarm_channel");
+                if (immediateChannel == null || immediateChannel.isEmpty()) immediateChannel = "meteobulgaria_alarm_" + safeSound(alarmIntent.getStringExtra("alarm_sound"));
+                NotificationManager immediateManager = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+                Intent openApp = new Intent(app, MainActivity.class);
+                openApp.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                int openFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= 23) openFlags |= PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent openPending = PendingIntent.getActivity(app, 4104, openApp, openFlags);
+                Notification.Builder immediate = Build.VERSION.SDK_INT >= 26
+                        ? new Notification.Builder(app, immediateChannel) : new Notification.Builder(app);
+                immediate.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                        .setContentTitle("⏰ " + immediateLabel)
+                        .setContentText("Алармата се задейства.")
+                        .setAutoCancel(false)
+                        .setOngoing(true)
+                        .setVisibility(Notification.VISIBILITY_PUBLIC)
+                        .setCategory(Notification.CATEGORY_ALARM)
+                        .setPriority(Notification.PRIORITY_MAX)
+                        .setContentIntent(openPending);
+                immediateManager.notify(4103, immediate.build());
+            }
+        } catch (Exception ignored) { }
+
         new Thread(() -> {
             try {
                 String label = alarmIntent.getStringExtra("alarm_label");
