@@ -62,9 +62,14 @@ public class AlarmReceiver extends BroadcastReceiver {
                 PendingIntent openPending = PendingIntent.getActivity(app, 4104, openApp, openFlags);
                 Notification.Builder immediate = Build.VERSION.SDK_INT >= 26
                         ? new Notification.Builder(app, immediateChannel) : new Notification.Builder(app);
+                Locale immediateLocale = Locale.getDefault();
+                SimpleDateFormat immediateDateFormat = new SimpleDateFormat("EEEE, d MMMM · HH:mm", immediateLocale);
+                immediateDateFormat.setTimeZone(TimeZone.getDefault());
+                String immediateDateTime = immediateDateFormat.format(new Date());
+                String immediateDateLabel = "en".equalsIgnoreCase(immediateLocale.getLanguage()) ? "Date and time: " : "Дата и час: ";
                 immediate.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                         .setContentTitle("⏰ " + immediateLabel)
-                        .setContentText("Алармата се задейства.")
+                        .setContentText(immediateDateLabel + immediateDateTime)
                         .setAutoCancel(false)
                         .setOngoing(true)
                         .setVisibility(Notification.VISIBILITY_PUBLIC)
