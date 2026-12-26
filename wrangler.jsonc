@@ -6,12 +6,20 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/telegram*", "/health*"]
+    "run_worker_first": [
+      "/telegram*",
+      "/health*"
+    ]
   },
   "kv_namespaces": [
     {
       "binding": "BOT_DATA",
       "id": "f9e697b0b6e4453faca50e37fa81852b"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  }
 }
