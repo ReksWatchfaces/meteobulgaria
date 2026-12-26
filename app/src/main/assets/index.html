@@ -28,6 +28,10 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
 @media(prefers-reduced-motion:reduce){.wx-scene *{animation:none!important}}
 .language-row{display:flex;align-items:center;gap:10px;margin:10px 0 16px}.language-row label{white-space:nowrap}.language-row select{margin:0;max-width:260px}@media(max-width:480px){.language-row{align-items:stretch;flex-direction:column}.language-row select{max-width:none}}
 #miniBack{padding:8px 10px;border:1px solid #54718c;border-radius:9px;background:#0b2038;color:#f4f8ff}#miniBack:active{filter:brightness(1.25)}
+
+/* Road conditions section */
+.road-map-wrap{position:relative;width:100%;height:min(68vh,620px);min-height:390px;overflow:hidden;border:1px solid #315573;border-radius:16px;background:#071a30}
+.road-map-wrap iframe{width:100%;height:100%;border:0;background:#fff}.road-actions{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}.road-actions a,.road-actions button{display:inline-block;padding:11px 14px;border:0;border-radius:10px;background:#72d6ff;color:#09213a;font-weight:800;text-decoration:none}.road-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.road-legend .tile{padding:10px;border-radius:12px;font-size:13px}
 </style></head>
 <body><main>
 <div class="brand">☀️ МЕТЕО <span>БЪЛГАРИЯ</span></div>
@@ -48,6 +52,26 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
 <h2 id="windHeading">💨 Вятър</h2><section class="detail-grid"><div class="panel"><b id="directionLabel">Посока</b><p id="windDirection">—</p></div><div class="panel"><b id="gustLabel">Пориви</b><p id="windGust">—</p></div></section>
 <h2 id="pressureHeading">🧭 Барометър</h2><section class="detail-grid"><div class="panel"><b id="pressureLabel">Атмосферно налягане</b><p id="pressure">—</p><p id="pressureTrend">—</p></div></section>
 <h2 id="alertsHeading">⚠️ Предупреждения</h2><section class="panel" id="alerts"></section>
+
+<h2 id="roadTitle">🚗 Пътна обстановка</h2>
+<section class="hero" id="roadSection">
+  <p id="roadIntro" class="desc">Официална карта на АПИ с актуална информация за републиканските пътища.</p>
+  <div class="road-legend">
+    <div class="tile" id="roadHazards">⚠️ Опасности и инциденти</div>
+    <div class="tile" id="roadWorks">🚧 Ремонти и затворени участъци</div>
+    <div class="tile" id="roadRestrictions">⛔ Ограничения на движението</div>
+    <div class="tile" id="roadWeather">❄️ Пътни и зимни условия</div>
+    <div class="tile" id="roadPasses">🏔️ Проходи и обходни маршрути</div>
+    <div class="tile" id="roadTraffic">🚗 Натовареност и трафик</div>
+  </div>
+  <div class="road-actions">
+    <button type="button" id="roadRefresh">↻ Обнови картата</button>
+    <a id="roadOpen" href="https://traffic.api.bg/" target="_blank" rel="noopener noreferrer">Отвори картата на АПИ</a>
+  </div>
+  <div class="road-map-wrap"><iframe id="roadMap" title="Официална карта за пътната обстановка на АПИ" src="https://traffic.api.bg/" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
+  <p class="status" id="roadFootnote">Източник: Агенция „Пътна инфраструктура“. Данните се актуализират на всеки 15 минути.</p>
+</section>
+
 <h2 id="moonTitle"></h2>
 <section class="moon"><div class="ico" id="moonIcon">🌔</div><div><strong id="moonPhase">…</strong><p id="moonText"></p></div>
 <div class="moonstats">
@@ -472,6 +496,21 @@ $("pollenLoad").addEventListener("click",loadPollen);
 // Radio mini-player mirrors the existing audio element; no second audio stream is opened.
 const radioAudio=$("radioAudio");$("miniBack").addEventListener("click",()=>$("radioPanel").scrollIntoView({behavior:"smooth",block:"start"}));$("miniToggle").onclick=()=>{if(radioAudio.paused)radioAudio.play().catch(()=>{});else radioAudio.pause()};radioAudio.addEventListener("play",()=>{$("miniToggle").textContent="Ⅱ";$("miniStation").textContent=$("radioNow").textContent;$("miniStation").dataset.station="1"});radioAudio.addEventListener("pause",()=>{$("miniToggle").textContent="▶"});radioAudio.addEventListener("ended",()=>{$("miniToggle").textContent="▶"});
 $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);const mins=Number($("radioSleep").value);if(mins>0)radioSleepTimer=setTimeout(()=>{radioAudio.pause();radioAudio.currentTime=0;$("radioSleep").value="0"},mins*60000)};
+
+
+// Road information: use the phone/app language; Bulgarian for BG, English otherwise.
+(function(){
+ const bg=lang==="bg";
+ const labels=bg?{
+  title:"🚗 Пътна обстановка",intro:"Официална карта на АПИ с актуална информация за републиканските пътища.",hazards:"⚠️ Опасности и инциденти",works:"🚧 Ремонти и затворени участъци",restrictions:"⛔ Ограничения на движението",weather:"❄️ Пътни и зимни условия",passes:"🏔️ Проходи и обходни маршрути",traffic:"🚗 Натовареност и трафик",refresh:"↻ Обнови картата",open:"Отвори картата на АПИ",foot:"Източник: Агенция „Пътна инфраструктура“. Данните се актуализират на всеки 15 минути.",frame:"Официална карта за пътната обстановка на АПИ"
+ }:{
+  title:"🚗 Road conditions",intro:"Official Road Infrastructure Agency map with current information about Bulgaria’s national roads.",hazards:"⚠️ Hazards and incidents",works:"🚧 Roadworks and closed sections",restrictions:"⛔ Traffic restrictions",weather:"❄️ Road and winter conditions",passes:"🏔️ Mountain passes and detours",traffic:"🚗 Traffic flow and congestion",refresh:"↻ Refresh map",open:"Open API traffic map",foot:"Source: Road Infrastructure Agency (API). Data is updated every 15 minutes.",frame:"Official API road conditions map"
+ };
+ const ids={roadTitle:"title",roadIntro:"intro",roadHazards:"hazards",roadWorks:"works",roadRestrictions:"restrictions",roadWeather:"weather",roadPasses:"passes",roadTraffic:"traffic",roadRefresh:"refresh",roadOpen:"open",roadFootnote:"foot"};
+ Object.keys(ids).forEach(id=>{const el=$(id);if(el)el.textContent=labels[ids[id]];});
+ const frame=$("roadMap");if(frame)frame.title=labels.frame;
+ const refresh=$("roadRefresh");if(refresh)refresh.addEventListener("click",()=>{if(frame){const base="https://traffic.api.bg/";frame.src=base+"?refresh="+Date.now();}});
+})();
 
 </script>
 <!-- Support the developer / Подкрепи разработчика -->
