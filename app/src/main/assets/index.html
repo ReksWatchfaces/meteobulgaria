@@ -105,16 +105,14 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
     <div><label for="alarmTime" id="alarmTimeText">Час</label><input id="alarmTime" type="time" style="width:100%;padding:11px;border-radius:10px;margin-top:6px;background:#071a30;color:white;border:1px solid #54718c"></div>
   </div>
   <label for="alarmSound" id="alarmSoundText">🔔 Звук на алармата</label>
-  <div class="search" style="margin-top:6px;align-items:center">
-    <select id="alarmSound" style="flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid #54718c;background:#071a30;color:white">
-      <option value="alarm">Стандартна аларма</option>
-      <option value="notification">Кратко известие</option>
-      <option value="ringtone">Мелодия</option>
-      <option value="custom">Звук от телефона</option>
+  <div style="display:grid;grid-template-columns:1fr;gap:10px;margin-top:8px">
+    <select id="alarmSound" style="width:100%;min-width:0;padding:14px;border-radius:10px;border:1px solid #54718c;background:#071a30;color:white;font-size:16px">
+      <option value="alarm">Стандартна аларма</option><option value="notification">Кратко известие</option><option value="ringtone">Мелодия</option><option value="custom">Звук от телефона</option>
     </select>
-    <button id="alarmPreview" type="button">▶ Прослушай</button>
-    <button id="alarmPickSound" type="button">Избери от телефона</button>
-    <button id="alarmStopPreview" type="button">■ Стоп</button>
+    <button id="alarmPreview" type="button" style="width:100%;min-height:50px;font-size:16px">▶ Прослушай</button>
+    <button id="alarmPausePreview" type="button" style="width:100%;min-height:50px;font-size:16px">⏸ Пауза</button>
+    <button id="alarmStopPreview" type="button" style="width:100%;min-height:50px;font-size:16px">■ Стоп</button>
+    <button id="alarmPickSound" type="button" style="width:100%;min-height:50px;font-size:16px">📂 Избери звук от телефона</button>
   </div>
   <div class="search" style="margin-top:12px">
     <button id="alarmSet" type="button">Запази алармата</button>
@@ -540,6 +538,7 @@ d.value=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());t.val
 window.onPhoneSoundPicked=function(){$a("alarmSound").value="custom";$a("alarmStatus").textContent=text.picked;};
 $a("alarmPickSound").addEventListener("click",()=>{if(window.AndroidAlarm&&AndroidAlarm.pickPhoneSound){AndroidAlarm.pickPhoneSound();}else{$a("alarmStatus").textContent=text.onlyApp;}});
 $a("alarmPreview").addEventListener("click",()=>{const sound=$a("alarmSound").value;if(window.AndroidAlarm&&AndroidAlarm.previewSound){AndroidAlarm.previewSound(sound);$a("alarmStatus").textContent=text.previewing;}else{$a("alarmStatus").textContent=text.onlyApp;}});
+$a("alarmPausePreview").addEventListener("click",()=>{if(window.AndroidAlarm&&AndroidAlarm.pausePreviewSound){AndroidAlarm.pausePreviewSound();$a("alarmStatus").textContent=english?"Preview paused. Press Preview to play again.":"Прослушването е на пауза. Натисни „Прослушай“, за да започне отново.";}else{$a("alarmStatus").textContent=text.onlyApp;}});
 $a("alarmStopPreview").addEventListener("click",()=>{if(window.AndroidAlarm&&AndroidAlarm.stopPreviewSound)AndroidAlarm.stopPreviewSound();$a("alarmStatus").textContent=text.stopped;});
 $a("alarmSound").addEventListener("change",()=>{if(window.AndroidAlarm&&AndroidAlarm.stopPreviewSound)AndroidAlarm.stopPreviewSound();$a("alarmStatus").textContent=text.changed;});
 $a("alarmSet").addEventListener("click",()=>{const when=new Date(d.value+"T"+t.value).getTime(),label=$a("alarmLabel").value.trim()||"МЕТЕО БЪЛГАРИЯ",sound=$a("alarmSound").value;if(!Number.isFinite(when)||when<=Date.now()){$a("alarmStatus").textContent=text.future;return;}if(!window.AndroidAlarm||!AndroidAlarm.setAlarm){$a("alarmStatus").textContent=text.onlyApp;return;}const coords=window.currentWeatherCoords||{};const scheduled=AndroidAlarm.setAlarm(when,label,sound,Number(coords.lat),Number(coords.lon));$a("alarmStatus").textContent=scheduled?(text.saved+d.value+" "+t.value+". "+text.soundLabel+$a("alarmSound").selectedOptions[0].text+"."):text.failed;});
