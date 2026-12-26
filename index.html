@@ -68,7 +68,7 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
     <button type="button" id="roadRefresh">↻ Обнови картата</button>
     <a id="roadOpen" href="https://traffic.api.bg/" target="_blank" rel="noopener noreferrer">Отвори картата на АПИ</a>
   </div>
-  <div class="road-map-wrap"><iframe id="roadMap" title="Официална карта за пътната обстановка на АПИ" src="https://traffic.api.bg/" loading="lazy" referrerpolicy="no-referrer"></iframe></div>
+  <div class="road-map-wrap" id="roadPortalInfo" role="status" style="display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#f4f8ff">Официалната карта на АПИ се отваря отделно. Натисни категория, за да продължиш.</div>
   <p class="status" id="roadFootnote">Източник: Агенция „Пътна инфраструктура“. Данните се актуализират на всеки 15 минути.</p>
 </section>
 
@@ -493,46 +493,62 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
 /* Browser alarm controls for the Telegram Mini App / web version. */
 (()=>{const $=id=>document.getElementById(id);const english=(navigator.language||"").toLowerCase().startsWith("en");const tr=english?{title:"⏰ Alarm",intro:"Set an alarm and preview its sound.",name:"Alarm name",date:"Date",time:"Time",sound:"🔔 Sound",tone:"Default tone",rooster:"🐓 Rooster",cuckoo:"🐦 Cuckoo",samsung:"🎵 Samsung melody (phone ringtone)",file:"Sound from device",preview:"▶ Preview",pause:"⏸ Pause",stop:"■ Stop",pick:"📂 Choose sound from device",save:"Save alarm",cancel:"Turn off alarm",ready:"Preview works in the browser. Keep this page open for the alarm; allow notifications for an alert.",future:"Choose a future date and time.",saved:"Alarm scheduled in this open page.",off:"Alarm cancelled.",picked:"Audio file selected.",none:"Choose an audio file first.",paused:"Preview paused.",stopped:"Preview stopped."}:{title:"⏰ Аларма",intro:"Настрой аларма и прослушай избрания звук.",name:"Име на алармата",date:"Дата",time:"Час",sound:"🔔 Звук",tone:"Стандартен сигнал",rooster:"🐓 Петел",cuckoo:"🐦 Кукувица",samsung:"🎵 Samsung мелодия (от телефона)",file:"Звук от устройството",preview:"▶ Прослушай",pause:"⏸ Пауза",stop:"■ Стоп",pick:"📂 Избери звук от устройството",save:"Запази алармата",cancel:"Изключи алармата",ready:"Прослушването работи в браузъра. Остави страницата отворена и разреши известията за сигнал.",future:"Избери бъдещи дата и час.",saved:"Алармата е зададена в тази отворена страница.",off:"Алармата е изключена.",picked:"Избран е аудио файл.",none:"Първо избери аудио файл.",paused:"Прослушването е на пауза.",stopped:"Прослушването е спряно."};const ids={webAlarmTitle:"title",webAlarmIntro:"intro",webAlarmNameLabel:"name",webAlarmDateLabel:"date",webAlarmTimeLabel:"time",webAlarmSoundLabel:"sound",webAlarmPreview:"preview",webAlarmPause:"pause",webAlarmStop:"stop",webAlarmPick:"pick",webAlarmSave:"save",webAlarmCancel:"cancel"};Object.entries(ids).forEach(([id,k])=>{if($(id))$(id).textContent=tr[k]});const opts=$("webAlarmSound").options;for(const opt of opts){if(tr[opt.value])opt.textContent=tr[opt.value];}const pad=n=>String(n).padStart(2,"0"),now=new Date();$("webAlarmDate").value=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());$("webAlarmTime").value=pad(now.getHours())+":"+pad(now.getMinutes());let audio=null,objectUrl=null,osc=null,ctx=null,timer=null;const soundUrls={rooster:"https://commons.wikimedia.org/wiki/Special:Redirect/file/Small_rooster_crowing.ogg",cuckoo:"https://commons.wikimedia.org/wiki/Special:Redirect/file/Fantailed_Cuckoo.ogg"};const status=s=>$("webAlarmStatus").textContent=s;function stop(){if(audio){audio.pause();audio.currentTime=0;audio=null}if(osc){try{osc.stop()}catch{}osc=null}if(ctx){ctx.close().catch(()=>{});ctx=null}}$("webAlarmPick").onclick=()=>$("webAlarmFile").click();$("webAlarmFile").onchange=()=>{const f=$("webAlarmFile").files[0];if(f){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(f);$("webAlarmSound").value="file";status(tr.picked)}};$("webAlarmPreview").onclick=async()=>{stop();if($("webAlarmSound").value==="file"){if(!objectUrl){status(tr.none);return}audio=new Audio(objectUrl);audio.loop=true;try{await audio.play()}catch{}return}if(soundUrls[$("webAlarmSound").value]){audio=new Audio(soundUrls[$("webAlarmSound").value]);audio.loop=true;try{await audio.play()}catch{status(tr.none)}return}try{ctx=new(window.AudioContext||window.webkitAudioContext)();osc=ctx.createOscillator();const gain=ctx.createGain();osc.type="sine";osc.frequency.value=880;gain.gain.value=.08;osc.connect(gain);gain.connect(ctx.destination);osc.start()}catch{} };$("webAlarmPause").onclick=()=>{if(audio&&!audio.paused)audio.pause();else if(ctx&&ctx.state==="running")ctx.suspend();status(tr.paused)};$("webAlarmStop").onclick=()=>{stop();status(tr.stopped)};$("webAlarmSound").onchange=()=>{stop()};$("webAlarmSave").onclick=()=>{const when=new Date($("webAlarmDate").value+"T"+$("webAlarmTime").value).getTime();if(!Number.isFinite(when)||when<=Date.now()){status(tr.future);return}if(timer)clearTimeout(timer);const label=$("webAlarmName").value.trim()||"МЕТЕО БЪЛГАРИЯ";if("Notification"in window&&Notification.permission==="default")Notification.requestPermission();if(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.sendData){try{Telegram.WebApp.sendData(JSON.stringify({type:"set_alarm",date:$("webAlarmDate").value,time:$("webAlarmTime").value,label:label}));}catch(e){}}timer=setTimeout(async()=>{const dateText=new Date(when).toLocaleString(english?"en-GB":"bg-BG",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});let body=(english?"Date and time: ":"Дата и час: ")+dateText;const coords=window.currentWeatherCoords||{};if(Number.isFinite(Number(coords.lat))&&Number.isFinite(Number(coords.lon))){try{const u="https://api.open-meteo.com/v1/forecast?latitude="+coords.lat+"&longitude="+coords.lon+"&current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m&timezone=auto";const r=await fetch(u);if(r.ok){const d=await r.json(),c=d.current||{},temp=Number(c.temperature_2m),feels=Number(c.apparent_temperature),rain=Number(c.precipitation)||0,wind=Number(c.wind_speed_10m)||0;if(Number.isFinite(temp)){body+="\\n"+(english?"Current temperature: ":"Температура в момента: ")+Math.round(temp)+"°C · "+(english?"Feels like: ":"Усеща се като: ")+Math.round(Number.isFinite(feels)?feels:temp)+"°C";let advice=feels<=0?(english?"Wear a heavy winter coat, hat, scarf and gloves.":"Облечи дебело зимно яке, шапка, шал и ръкавици."):feels<=8?(english?"Wear a warm coat and sweater.":"Облечи топло яке и пуловер."):feels<=15?(english?"Wear a jacket or sweatshirt.":"Подходящи са яке или суитшърт."):feels<=22?(english?"A light jacket may be enough.":"Леко яке може да е достатъчно."):(english?"Choose light, breathable clothing.":"Избери леки, дишащи дрехи.");if(rain>=0.2)advice+=english?" Take an umbrella or raincoat.":" Вземи чадър или дъждобран.";if(wind>=30)advice+=english?" Strong wind: wear a windproof jacket.":" Има силен вятър – предпочети ветроустойчиво яке.";body+="\\n"+(english?"Clothing: ":"Облекло: ")+advice+"\\n"+(english?"Precipitation: ":"Валежи: ")+rain.toFixed(1)+" mm · "+(english?"Wind: ":"Вятър: ")+Math.round(wind)+" km/h";}}}catch(e){}}if("Notification"in window&&Notification.permission==="granted")new Notification(label+" · "+dateText,{body});if($("webAlarmSound").value==="file"&&objectUrl){audio=new Audio(objectUrl);audio.loop=true;audio.play().catch(()=>{})}else if(soundUrls[$("webAlarmSound").value]){audio=new Audio(soundUrls[$("webAlarmSound").value]);audio.loop=true;audio.play().catch(()=>{})}else{$("webAlarmPreview").click()}},when-Date.now());status(tr.saved)};$("webAlarmCancel").onclick=()=>{if(timer)clearTimeout(timer);timer=null;stop();status(tr.off)};status(tr.ready)})();
 
-// Road conditions: use the person's location and select the correct country's traffic source.
+// Road conditions: open the official API portal outside embedded frames.
 (function(){
  const $=id=>document.getElementById(id);
  const english=(document.documentElement.lang||navigator.language||"bg").toLowerCase().startsWith("en");
+ const portal="https://traffic.api.bg/road-status/";
  const t=english?{
-  title:"🚗 Road conditions",intro:"Road conditions and traffic near your current location.",
+  title:"🚗 Road conditions",intro:"Official road information from the Bulgarian Road Infrastructure Agency.",
   hazards:"⚠️ Hazards and incidents",works:"🚧 Roadworks and closures",restrictions:"⛔ Traffic restrictions",
   weather:"❄️ Road and winter conditions",passes:"🏔️ Mountain passes and detours",traffic:"🚗 Traffic congestion",
-  locating:"Detecting your location…",denied:"Location permission denied. Showing a general traffic map.",
-  failed:"Could not detect your location. Check location services and try again.",
-  bg:"Official Road Infrastructure Agency map for Bulgaria.",near:"Road conditions near you",
-  open:"Open traffic in Google Maps",source:"Sources: API for Bulgaria; Google Maps Traffic for other countries.",
-  refresh:"Refresh location",foot:"The displayed map depends on your location and country."
+  locating:"Detecting your location…",denied:"Location permission denied. The official national portal is available below.",
+  failed:"Could not detect your location. The official national portal is available below.",
+  open:"Open official API road information",source:"Official source: Road Infrastructure Agency (API). Select the relevant layer in the portal.",
+  refresh:"Refresh location",foot:"The official portal opens separately because it cannot be displayed reliably inside the app."
  }:{
-  title:"🚗 Пътна обстановка",intro:"Пътна обстановка и трафик според текущото ти местоположение.",
+  title:"🚗 Пътна обстановка",intro:"Официална пътна информация от Агенция „Пътна инфраструктура“.",
   hazards:"⚠️ Опасности и инциденти",works:"🚧 Ремонти и затворени участъци",restrictions:"⛔ Ограничения на движението",
   weather:"❄️ Пътни и зимни условия",passes:"🏔️ Проходи и обходни маршрути",traffic:"🚗 Натовареност и трафик",
-  locating:"Определям местоположението…",denied:"Няма разрешение за местоположение. Показва се обща карта.",
-  failed:"Не успях да определя местоположението. Провери настройките за местоположение и опитай отново.",
-  bg:"Официална карта на Агенция „Пътна инфраструктура“ за България.",near:"Пътна обстановка близо до теб",
-  open:"Отвори трафика в Google Maps",source:"Източници: АПИ за България; Google Maps Traffic за други държави.",
-  refresh:"Обнови местоположението",foot:"Картата се избира според местоположението и държавата."
+  locating:"Определям местоположението…",denied:"Няма разрешение за местоположение. Официалният портал е достъпен от бутона по-долу.",
+  failed:"Не успях да определя местоположението. Официалният портал е достъпен от бутона по-долу.",
+  open:"Отвори официалната пътна информация на АПИ",source:"Официален източник: Агенция „Пътна инфраструктура“. Избери съответния слой в портала.",
+  refresh:"Обнови местоположението",foot:"Официалният портал се отваря отделно, защото не се визуализира надеждно във вградената страница."
  };
  $("roadTitle").textContent=t.title;$("roadIntro").textContent=t.intro;
  $("roadHazards").textContent=t.hazards;$("roadWorks").textContent=t.works;
  $("roadRestrictions").textContent=t.restrictions;$("roadWeather").textContent=t.weather;
  $("roadPasses").textContent=t.passes;$("roadTraffic").textContent=t.traffic;
  $("roadRefresh").textContent="↻ "+t.refresh;$("roadOpen").textContent=t.open;
- const status=$("roadFootnote"),frame=$("roadMap");
+ const status=$("roadFootnote"),info=$("roadPortalInfo"),link=$("roadOpen");
+ link.href=portal;
+ function openPortal(){
+  if(window.AndroidRoad&&AndroidRoad.openTrafficPortal){AndroidRoad.openTrafficPortal(portal);return;}
+  const w=window.open(portal,"_blank","noopener");
+  if(!w) location.href=portal;
+ }
+ link.addEventListener("click",function(e){e.preventDefault();openPortal();});
  function show(data){
-  const country=String(data.country||"").toUpperCase(),lat=Number(data.lat),lon=Number(data.lon);if(Number.isFinite(lat)&&Number.isFinite(lon))window.currentWeatherCoords={lat,lon};
-  const hasCoords=Number.isFinite(lat)&&Number.isFinite(lon);
-  if(country==="BG"){ $("roadIntro").textContent=t.bg+(data.place?" · "+data.place:"");const u="https://maps.google.com/maps?q="+encodeURIComponent(lat+","+lon)+"&z=13&layer=traffic&output=embed";frame.src=u;$("roadOpen").href="https://www.google.com/maps/@?api=1&map_action=map&center="+encodeURIComponent(lat+","+lon)+"&zoom=13&layer=traffic"; }
-  else if(hasCoords){$("roadIntro").textContent=t.near+(data.place?" · "+data.place:"")+(country?" ("+country+")":"");const u="https://www.google.com/maps/@?api=1&map_action=map&center="+encodeURIComponent(lat+","+lon)+"&zoom=13&layer=traffic";frame.src=u;$("roadOpen").href=u;}
-  else{frame.src="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";$("roadOpen").href="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";}
+  const country=String(data.country||"").toUpperCase(),lat=Number(data.lat),lon=Number(data.lon);
+  if(Number.isFinite(lat)&&Number.isFinite(lon))window.currentWeatherCoords={lat,lon};
+  $("roadIntro").textContent=t.intro+(data.place?" · "+data.place:"")+(country?" · "+country:"");
   status.textContent=t.source+(data.place?" · "+data.place:"")+(country?" · "+country:"");
+  if(info)info.textContent=english?"The selected category will open the official API portal. Choose its matching map layer there.":"Избраната категория ще отвори официалния портал на АПИ. Там избери съответния слой от картата.";
  }
  window.onRoadLocation=show;
- window.onRoadLocationError=function(reason){status.textContent=reason==="permission"?t.denied:t.failed;frame.src="https://maps.google.com/maps?q=България&z=6&output=embed";$("roadOpen").href="https://traffic.api.bg/road-status/";};
- async function locate(){
+ window.onRoadLocationError=function(reason){status.textContent=reason==="permission"?t.denied:t.failed;};
+ const categoryNames={roadHazards:t.hazards,roadWorks:t.works,roadRestrictions:t.restrictions,roadWeather:t.weather,roadPasses:t.passes,roadTraffic:t.traffic};
+ document.querySelectorAll(".road-category").forEach(button=>{
+  button.addEventListener("click",()=>{
+   document.querySelectorAll(".road-category").forEach(item=>item.setAttribute("aria-pressed","false"));
+   button.setAttribute("aria-pressed","true");
+   const selected=categoryNames[button.dataset.category]||button.textContent.trim();
+   status.textContent=(english?"Selected category: ":"Избрана категория: ")+selected+". "+t.source;
+   if(info)info.textContent=(english?"Opening the official API portal for: ":"Отваряне на официалния портал на АПИ за: ")+selected;
+   openPortal();
+  });
+ });
+ function locate(){
   status.textContent=t.locating;
   if(window.AndroidRoad&&AndroidRoad.requestRoadLocation){AndroidRoad.requestRoadLocation();return;}
   if(!navigator.geolocation){window.onRoadLocationError("no_location");return;}
@@ -542,29 +558,7 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
    show({lat,lon,country,place});
   },()=>window.onRoadLocationError("permission"),{enableHighAccuracy:true,timeout:12000,maximumAge:300000});
  }
- 
-  const categorySearch={
-   roadHazards:{bg:"пътни инциденти опасности",en:"road incidents hazards"},
-   roadWorks:{bg:"ремонти затворени пътища",en:"roadworks road closures"},
-   roadRestrictions:{bg:"ограничения на движението пътища",en:"road traffic restrictions"},
-   roadWeather:{bg:"пътни зимни условия сняг заледяване",en:"winter road conditions snow ice"},
-   roadPasses:{bg:"планински проходи обходни маршрути",en:"mountain passes road detours"},
-   roadTraffic:{bg:"натоварен трафик задръствания",en:"traffic congestion"}
-  };
-  document.querySelectorAll(".road-category").forEach(button=>{
-   button.addEventListener("click",()=>{
-    document.querySelectorAll(".road-category").forEach(item=>item.setAttribute("aria-pressed","false"));
-    button.setAttribute("aria-pressed","true");
-    const coords=window.currentWeatherCoords||{},lat=Number(coords.lat),lon=Number(coords.lon);
-    const valid=Number.isFinite(lat)&&Number.isFinite(lon),query=categorySearch[button.dataset.category],term=english?query.en:query.bg;
-    const url="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(term+(valid?" near "+lat+","+lon:""));
-    frame.src=url;$("roadOpen").href=url;
-    $("roadOpen").textContent=english?"Open selected category in Google Maps":"Отвори избраната категория в Google Maps";
-    status.textContent=(english?"Selected: ":"Избрана категория: ")+button.textContent.trim()+(valid?(english?" · near your location":" · близо до твоето местоположение"):"");
-   });
-  });
-  
-$("roadRefresh").addEventListener("click",locate);locate();
+ $("roadRefresh").addEventListener("click",locate);locate();
 })();
 </script>
 
