@@ -402,8 +402,6 @@ const tvChannels=[
  {name:"🇧🇬 БНТ 2",kind:"page",url:"https://tv.bnt.bg/bnt2",note:"Официална страница на БНТ"},
  {name:"🇧🇬 БНТ 3",kind:"page",url:"https://tv.bnt.bg/bnt3",note:"Официална страница на БНТ 3"},
  {name:"🇧🇬 БНТ 4",kind:"page",url:"https://tv.bnt.bg/bnt4",note:"Официална страница на БНТ 4"},
- {name:"🇧🇬 bTV",kind:"page",url:"https://btvplus.bg/live",note:"Официално bTV на живо; възможно е да се изисква безплатна регистрация"},
- {name:"🇧🇬 NOVA",kind:"page",url:"https://nova.bg/live",note:"Официално излъчване на NOVA на живо"},
  {name:"🇧🇬 Bulgaria ON AIR",kind:"page",url:"https://www.bgonair.bg/tvonline",note:"Официално излъчване на Bulgaria ON AIR на живо"},
  {name:"🇫🇷 France 24 English",kind:"hls",url:"https://live.france24.com/hls/live/2037218-b/F24_EN_HI_HLS/master_2300.m3u8",note:"Официален безплатен поток"},
  {name:"🇫🇷 France 24 Français",kind:"hls",url:"https://live.france24.com/hls/live/2037179-b/F24_FR_HI_HLS/master_2300.m3u8",note:"Официален безплатен поток"},
@@ -477,12 +475,7 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
 #supportSection button{width:100%;padding:13px 16px;border:0;border-radius:12px;background:#72d6ff;color:#09213a;font-weight:800;font-size:16px;cursor:pointer}
 #supportSection .supportNote{font-size:12px;color:#b8cce0;text-align:center;margin-top:10px}
 </style>
-<section id="supportSection" aria-labelledby="supportTitle">
-<h2 id="supportTitle">❤️ Подкрепи МЕТЕО БЪЛГАРИЯ / Support METEO BULGARIA</h2>
-<p>Харесва ли ти програмата? Подкрепи разработката и бъдещите подобрения.</p>
-<p>Do you enjoy the app? Support its development and future improvements.</p>
-</section>
-<!-- End support section -->
+
 <script>
 (function(){
 const $a=id=>document.getElementById(id),d=$a("alarmDate"),t=$a("alarmTime");if(!d||!t)return;
