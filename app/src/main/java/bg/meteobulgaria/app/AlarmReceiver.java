@@ -25,7 +25,7 @@ import org.json.JSONObject;
 
 public class AlarmReceiver extends BroadcastReceiver {
     private static String safeSound(String sound) {
-        return "notification".equals(sound) || "ringtone".equals(sound) || "custom".equals(sound) || "rooster".equals(sound) || "cuckoo".equals(sound) || "samsung".equals(sound) ? sound : "alarm";
+        return "notification".equals(sound) || "ringtone".equals(sound) || "custom".equals(sound) || "cuckoo".equals(sound) || "samsung".equals(sound) ? sound : "alarm";
     }
 
 
@@ -204,7 +204,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                         .setPriority(Notification.PRIORITY_MAX)
                         .setVibrate(new long[]{0, 700, 350, 700});
                 if (Build.VERSION.SDK_INT < 26) {
-                    Uri sound = "rooster".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.rooster_crow) : "cuckoo".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.cuckoo_call) : "samsung".equals(soundChoice) && alarmIntent.getStringExtra("alarm_sound_uri") != null ? Uri.parse(alarmIntent.getStringExtra("alarm_sound_uri")) : RingtoneManager.getDefaultUri("ringtone".equals(soundChoice) || "samsung".equals(soundChoice) ? RingtoneManager.TYPE_RINGTONE : "notification".equals(soundChoice) ? RingtoneManager.TYPE_NOTIFICATION : RingtoneManager.TYPE_ALARM);
+                    Uri sound = "cuckoo".equals(soundChoice) ? Uri.parse("android.resource://" + app.getPackageName() + "/" + R.raw.cuckoo_call) : "samsung".equals(soundChoice) && alarmIntent.getStringExtra("alarm_sound_uri") != null ? Uri.parse(alarmIntent.getStringExtra("alarm_sound_uri")) : RingtoneManager.getDefaultUri("ringtone".equals(soundChoice) || "samsung".equals(soundChoice) ? RingtoneManager.TYPE_RINGTONE : "notification".equals(soundChoice) ? RingtoneManager.TYPE_NOTIFICATION : RingtoneManager.TYPE_ALARM);
                     if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
                     builder.setSound(sound);
                 }
