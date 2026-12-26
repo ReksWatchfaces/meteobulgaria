@@ -22,6 +22,9 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import org.json.JSONObject;
 import android.os.Build;
+import android.location.Location;
+import android.location.LocationManager;
+import android.Manifest;
 
 public class AlarmReceiver extends BroadcastReceiver {
     private static String safeSound(String sound) {
@@ -36,11 +39,23 @@ public class AlarmReceiver extends BroadcastReceiver {
             try {
                 String label = alarmIntent.getStringExtra("alarm_label");
                 if (label == null || label.trim().isEmpty()) label = "МЕТЕО БЪЛГАРИЯ";
-                String dateTimeText = new SimpleDateFormat("EEEE, d MMMM · HH:mm", new Locale("bg", "BG")).format(new Date());
+                Locale userLocale = Locale.getDefault();
+                boolean english = "en".equalsIgnoreCase(userLocale.getLanguage());
+                String dateTimeText = new SimpleDateFormat("EEEE, d MMMM · HH:mm", userLocale).format(new Date());
                 String weatherText = dateTimeText + "\nВиж прогнозата в МЕТЕО БЪЛГАРИЯ.";
                 String title = "⏰ " + label;
                 double lat = alarmIntent.getDoubleExtra("weather_lat", 999);
                 double lon = alarmIntent.getDoubleExtra("weather_lon", 999);
+                try {
+                    if (app.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED || app.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                        LocationManager lm = (LocationManager) app.getSystemService(Context.LOCATION_SERVICE);
+                        Location best = null;
+                        for (String provider : lm.getProviders(true)) {
+                            try { Location candidate = lm.getLastKnownLocation(provider); if (candidate != null && (best == null || candidate.getTime() > best.getTime())) best = candidate; } catch (SecurityException ignored) { }
+                        }
+                        if (best != null) { lat = best.getLatitude(); lon = best.getLongitude(); }
+                    }
+                } catch (Exception ignored) { }
                 if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
                     try {
                         String endpoint = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
@@ -63,13 +78,23 @@ public class AlarmReceiver extends BroadcastReceiver {
                         if (!Double.isNaN(temp)) {
                             title = "⏰ " + label + " · " + Math.round(temp) + "°C";
                             String advice;
-                            if (feels <= 0) advice = "Облечи дебело зимно яке, шапка, шал и ръкавици.";
-                            else if (feels <= 8) advice = "Облечи топло яке, пуловер и затворени обувки.";
-                            else if (feels <= 15) advice = "Подходящи са яке или суитшърт и дълъг панталон.";
-                            else if (feels <= 22) advice = "Леко яке или жилетка може да са достатъчни.";
-                            else advice = "Избери леки, дишащи дрехи.";
-                            if (rain >= 0.2) advice += " Вземи чадър или дъждобран.";
-                            if (wind >= 30) advice += " Има силен вятър – предпочети ветроустойчиво яке.";
+                            if (english) {
+                                if (feels <= 0) advice = "Wear a heavy winter coat, hat, scarf and gloves.";
+                                else if (feels <= 8) advice = "Wear a warm coat, sweater and closed shoes.";
+                                else if (feels <= 15) advice = "A jacket or sweatshirt and long trousers are suitable.";
+                                else if (feels <= 22) advice = "A light jacket or cardigan may be enough.";
+                                else advice = "Choose light, breathable clothing.";
+                                if (rain >= 0.2) advice += " Take an umbrella or raincoat.";
+                                if (wind >= 30) advice += " Strong wind: choose a windproof jacket.";
+                            } else {
+                                if (feels <= 0) advice = "Облечи дебело зимно яке, шапка, шал и ръкавици.";
+                                else if (feels <= 8) advice = "Облечи топло яке, пуловер и затворени обувки.";
+                                else if (feels <= 15) advice = "Подходящи са яке или суитшърт и дълъг панталон.";
+                                else if (feels <= 22) advice = "Леко яке или жилетка може да са достатъчни.";
+                                else advice = "Избери леки, дишащи дрехи.";
+                                if (rain >= 0.2) advice += " Вземи чадър или дъждобран.";
+                                if (wind >= 30) advice += " Има силен вятър – предпочети ветроустойчиво яке.";
+                            }
                             weatherText = dateTimeText + "\nУсеща се като " + Math.round(feels) + "°C. " + advice;
                         }
                     } catch (Exception ignored) { }
