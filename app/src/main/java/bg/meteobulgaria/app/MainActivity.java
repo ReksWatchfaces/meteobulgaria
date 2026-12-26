@@ -198,6 +198,13 @@ public class MainActivity extends Activity {
             });
         }
 
+        @JavascriptInterface public void pausePreviewSound() {
+            runOnUiThread(() -> {
+                try { if (previewRingtone != null) { previewRingtone.stop(); previewRingtone = null; } }
+                catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface public void stopPreviewSound() {
             runOnUiThread(() -> {
                 try { if (previewRingtone != null) { previewRingtone.stop(); previewRingtone = null; } }
