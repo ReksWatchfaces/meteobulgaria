@@ -80,6 +80,15 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
     <div><label for="alarmDate" id="alarmDateText">Дата</label><input id="alarmDate" type="date" style="width:100%;padding:11px;border-radius:10px;margin-top:6px;background:#071a30;color:white;border:1px solid #54718c"></div>
     <div><label for="alarmTime" id="alarmTimeText">Час</label><input id="alarmTime" type="time" style="width:100%;padding:11px;border-radius:10px;margin-top:6px;background:#071a30;color:white;border:1px solid #54718c"></div>
   </div>
+  <label for="alarmSound" id="alarmSoundText">🔔 Звук на алармата</label>
+  <div class="search" style="margin-top:6px;align-items:center">
+    <select id="alarmSound" style="flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid #54718c;background:#071a30;color:white">
+      <option value="alarm">Стандартна аларма</option>
+      <option value="notification">Кратко известие</option>
+      <option value="ringtone">Мелодия</option>
+    </select>
+    <button id="alarmPreview" type="button">▶ Прослушай</button>
+  </div>
   <div class="search" style="margin-top:12px">
     <button id="alarmSet" type="button">Запази алармата</button>
     <button id="alarmCancel" type="button">Изключи алармата</button>
@@ -481,7 +490,8 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
 const $a=id=>document.getElementById(id),d=$a("alarmDate"),t=$a("alarmTime");if(!d||!t)return;
 const now=new Date(),pad=n=>String(n).padStart(2,"0");
 d.value=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());t.value=pad(now.getHours())+":"+pad(now.getMinutes());
-$a("alarmSet").addEventListener("click",()=>{const when=new Date(d.value+"T"+t.value).getTime(),label=$a("alarmLabel").value.trim()||"МЕТЕО БЪЛГАРИЯ";if(!Number.isFinite(when)||when<=Date.now()){$a("alarmStatus").textContent="Избери бъдещи дата и час.";return;}if(!window.AndroidAlarm||!AndroidAlarm.setAlarm){$a("alarmStatus").textContent="Алармата е достъпна само в инсталираното приложение.";return;}const scheduled=AndroidAlarm.setAlarm(when,label);$a("alarmStatus").textContent=scheduled?("Алармата е зададена за "+d.value+" в "+t.value+"."): "Не е зададена. Разреши известията и точните аларми в настройките на телефона, после натисни „Запази алармата“ отново.";});
+$a("alarmPreview").addEventListener("click",()=>{const sound=$a("alarmSound").value;if(window.AndroidAlarm&&AndroidAlarm.previewSound){AndroidAlarm.previewSound(sound);$a("alarmStatus").textContent="Прослушваш избрания звук.";}else{$a("alarmStatus").textContent="Прослушването е достъпно в инсталираното приложение.";}});
+$a("alarmSet").addEventListener("click",()=>{const when=new Date(d.value+"T"+t.value).getTime(),label=$a("alarmLabel").value.trim()||"МЕТЕО БЪЛГАРИЯ",sound=$a("alarmSound").value;if(!Number.isFinite(when)||when<=Date.now()){$a("alarmStatus").textContent="Избери бъдещи дата и час.";return;}if(!window.AndroidAlarm||!AndroidAlarm.setAlarm){$a("alarmStatus").textContent="Алармата е достъпна само в инсталираното приложение.";return;}const scheduled=AndroidAlarm.setAlarm(when,label,sound);$a("alarmStatus").textContent=scheduled?("Алармата е зададена за "+d.value+" в "+t.value+". Звук: "+$a("alarmSound").selectedOptions[0].text+"."): "Не е зададена. Разреши известията и точните аларми в настройките на телефона, после натисни „Запази алармата“ отново.";});
 $a("alarmCancel").addEventListener("click",()=>{if(window.AndroidAlarm&&AndroidAlarm.cancelAlarm){AndroidAlarm.cancelAlarm();$a("alarmStatus").textContent="Алармата е изключена.";}});
 })();
 </script>
