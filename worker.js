@@ -155,6 +155,7 @@ async function scheduled(env){
     cursor=page.cursor;
   }while(cursor);
 }
+// Deployment syntax fix verified in source.
 export default {
   async fetch(request,env){const url=new URL(request.url);if(url.pathname==="/telegram"&&request.method==="POST"){if(!env.BOT_TOKEN||!env.BOT_DATA)return new Response("Missing BOT_TOKEN or BOT_DATA binding",{status:500});try{const result=await handleTelegram(request,env);return result instanceof Response?result:new Response("ok",{status:200});}catch(error){console.error("Meteo Bulgaria update failed",error);return new Response("ok",{status:200});}}if(url.pathname==="/health")return new Response("Meteo Bulgaria Worker OK");if(env.ASSETS)return env.ASSETS.fetch(request);return new Response("Static assets binding ASSETS is missing",{status:500});},
   async scheduled(controller,env,ctx){ctx.waitUntil(scheduled(env).catch(error=>console.error("Scheduled handler failed",error)));}
