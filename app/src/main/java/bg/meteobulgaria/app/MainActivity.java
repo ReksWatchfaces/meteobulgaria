@@ -12,6 +12,7 @@ import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.media.Ringtone;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -38,6 +39,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private static final int NOTIFICATION_PERMISSION_REQUEST = 4102;
     private Ringtone previewRingtone;
+    private MediaPlayer previewPlayer;
     private static final int PICK_ALARM_SOUND = 4105;
     private static final String PREFS = "alarm_settings";
     private static final String CUSTOM_SOUND = "custom_sound_uri";
@@ -188,27 +190,32 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void previewSound(String sound) {
             runOnUiThread(() -> {
+                stopPreviewSound();
                 try {
-                    if (previewRingtone != null) previewRingtone.stop();
                     Uri uri = "custom".equals(sound) ? getCustomSoundUri() : RingtoneManager.getDefaultUri(soundType(sound));
                     if (uri == null) uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-                    previewRingtone = RingtoneManager.getRingtone(MainActivity.this, uri);
-                    if (previewRingtone != null) previewRingtone.play();
-                } catch (Exception ignored) { }
+                    previewPlayer = new MediaPlayer();
+                    previewPlayer.setDataSource(MainActivity.this, uri);
+                    previewPlayer.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                    previewPlayer.setOnPreparedListener(MediaPlayer::start);
+                    previewPlayer.setOnCompletionListener(mp -> stopPreviewSound());
+                    previewPlayer.prepareAsync();
+                } catch (Exception ignored) { stopPreviewSound(); }
             });
         }
 
         @JavascriptInterface public void pausePreviewSound() {
             runOnUiThread(() -> {
-                try { if (previewRingtone != null) { previewRingtone.stop(); previewRingtone = null; } }
+                try { if (previewPlayer != null && previewPlayer.isPlaying()) previewPlayer.pause(); }
                 catch (Exception ignored) { }
             });
         }
 
         @JavascriptInterface public void stopPreviewSound() {
             runOnUiThread(() -> {
-                try { if (previewRingtone != null) { previewRingtone.stop(); previewRingtone = null; } }
-                catch (Exception ignored) { }
+                try {
+                    if (previewPlayer != null) { previewPlayer.stop(); previewPlayer.release(); previewPlayer = null; }
+                } catch (Exception ignored) { previewPlayer = null; }
             });
         }
 
