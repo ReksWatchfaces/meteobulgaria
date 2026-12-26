@@ -14,6 +14,9 @@ import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Bundle;
 import java.net.HttpURLConnection;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 import java.net.URL;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -33,7 +36,8 @@ public class AlarmReceiver extends BroadcastReceiver {
             try {
                 String label = alarmIntent.getStringExtra("alarm_label");
                 if (label == null || label.trim().isEmpty()) label = "МЕТЕО БЪЛГАРИЯ";
-                String weatherText = "Виж прогнозата в МЕТЕО БЪЛГАРИЯ.";
+                String dateTimeText = new SimpleDateFormat("EEEE, d MMMM · HH:mm", new Locale("bg", "BG")).format(new Date());
+                String weatherText = dateTimeText + "\nВиж прогнозата в МЕТЕО БЪЛГАРИЯ.";
                 String title = "⏰ " + label;
                 double lat = alarmIntent.getDoubleExtra("weather_lat", 999);
                 double lon = alarmIntent.getDoubleExtra("weather_lon", 999);
@@ -66,7 +70,7 @@ public class AlarmReceiver extends BroadcastReceiver {
                             else advice = "Избери леки, дишащи дрехи.";
                             if (rain >= 0.2) advice += " Вземи чадър или дъждобран.";
                             if (wind >= 30) advice += " Има силен вятър – предпочети ветроустойчиво яке.";
-                            weatherText = "Усеща се като " + Math.round(feels) + "°C. " + advice;
+                            weatherText = dateTimeText + "\nУсеща се като " + Math.round(feels) + "°C. " + advice;
                         }
                     } catch (Exception ignored) { }
                 }
