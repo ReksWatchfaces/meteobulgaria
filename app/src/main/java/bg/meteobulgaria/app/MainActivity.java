@@ -22,6 +22,12 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.graphics.Color;
+import android.location.Location;
+import android.location.LocationManager;
+import android.location.Geocoder;
+import android.location.Address;
+import java.util.List;
+import java.util.Locale;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.io.BufferedReader;
@@ -35,6 +41,7 @@ public class MainActivity extends Activity {
     private static final int PICK_ALARM_SOUND = 4105;
     private static final String PREFS = "alarm_settings";
     private static final String CUSTOM_SOUND = "custom_sound_uri";
+    private static final int ROAD_LOCATION_PERMISSION = 4110;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -53,6 +60,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
         webView.addJavascriptInterface(new AlarmBridge(), "AndroidAlarm");
+        webView.addJavascriptInterface(new RoadLocationBridge(), "AndroidRoad");
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient());
         setContentView(webView);
@@ -110,6 +118,64 @@ public class MainActivity extends Activity {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         return PendingIntent.getBroadcast(this, 4103, intent, flags);
+    }
+
+
+    public class RoadLocationBridge {
+        @JavascriptInterface public void requestRoadLocation() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, ROAD_LOCATION_PERMISSION);
+                } else sendRoadLocation();
+            });
+        }
+    }
+
+    private void sendRoadLocation() {
+        try {
+            LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+            Location best = null;
+            for (String provider : lm.getProviders(true)) {
+                try {
+                    Location candidate = lm.getLastKnownLocation(provider);
+                    if (candidate != null && (best == null || candidate.getTime() > best.getTime())) best = candidate;
+                } catch (SecurityException ignored) { }
+            }
+            if (best == null) {
+                webView.evaluateJavascript("window.onRoadLocationError && window.onRoadLocationError('no_location')", null);
+                return;
+            }
+            String country = Locale.getDefault().getCountry();
+            String place = "";
+            try {
+                Geocoder geocoder = new Geocoder(this, Locale.getDefault());
+                List<Address> addresses = geocoder.getFromLocation(best.getLatitude(), best.getLongitude(), 1);
+                if (addresses != null && !addresses.isEmpty()) {
+                    Address address = addresses.get(0);
+                    if (address.getCountryCode() != null) country = address.getCountryCode();
+                    if (address.getLocality() != null) place = address.getLocality();
+                    else if (address.getAdminArea() != null) place = address.getAdminArea();
+                }
+            } catch (Exception ignored) { }
+            org.json.JSONObject data = new org.json.JSONObject();
+            data.put("lat", best.getLatitude());
+            data.put("lon", best.getLongitude());
+            data.put("country", country);
+            data.put("place", place);
+            webView.evaluateJavascript("window.onRoadLocation && window.onRoadLocation(" + data.toString() + ")", null);
+        } catch (Exception e) {
+            webView.evaluateJavascript("window.onRoadLocationError && window.onRoadLocationError('permission')", null);
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == ROAD_LOCATION_PERMISSION) {
+            boolean granted = false;
+            for (int result : grantResults) if (result == PackageManager.PERMISSION_GRANTED) granted = true;
+            if (granted) sendRoadLocation();
+            else if (webView != null) webView.evaluateJavascript("window.onRoadLocationError && window.onRoadLocationError('permission')", null);
+        }
     }
 
     public class AlarmBridge {
