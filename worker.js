@@ -135,9 +135,9 @@ async function scheduled(env){
         if(!user)continue;
         const zone=user.timezone||"Europe/Sofia",p=localParts(new Date(),zone);
         const weekday={Mon:"mon",Tue:"tue",Wed:"wed",Thu:"thu",Fri:"fri",Sat:"sat",Sun:"sun"}[p.weekday];
-        if(!weekday)continue;
         const today=`${p.year}-${p.month}-${p.day}`,minuteNow=Number(p.hour)*60+Number(p.minute);
         const one=user.oneTimeAlarm;if(one&&one.date===today&&typeof one.time==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(one.time)){const alarmMinute=Number(one.time.slice(0,2))*60+Number(one.time.slice(3,5));if(minuteNow>=alarmMinute&&minuteNow<=alarmMinute+5){const marker=`sent:miniapp-alarm:${id}:${today}:${one.time}`;if(!(await env.BOT_DATA.get(marker))){const prefix=`⏰ ${one.label||"МЕТЕО БЪЛГАРИЯ"}\n${await translate(env,user.lang,"alarmAt","Зададен час")}: ${one.time}`;let result;try{if(typeof user.lat==="number"&&typeof user.lon==="number")result=await sendMorningForecast(env,id,user,prefix);}catch(error){console.error("Mini App alarm forecast failed",id,error);}if(!result?.ok)result=await send(env,id,prefix,mainKeyboard(await texts(env,user.lang)));if(result?.ok){await env.BOT_DATA.put(marker,"1",{expirationTtl:172800});delete user.oneTimeAlarm;await env.BOT_DATA.put(key.name,JSON.stringify(user));}}}}
+        if(!weekday)continue;
         const sendOnce=async(marker,prefix)=>{
           if(await env.BOT_DATA.get(marker))return;
           const result=await sendMorningForecast(env,id,user,prefix);
