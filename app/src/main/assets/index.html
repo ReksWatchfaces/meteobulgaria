@@ -541,7 +541,7 @@ let currentRoadPlace="",currentRoadCountry="";
   if(Number.isFinite(lat)&&Number.isFinite(lon))window.currentWeatherCoords={lat,lon};
   $("roadIntro").textContent=t.intro+(currentRoadPlace?" · "+currentRoadPlace:"")+(currentRoadCountry?" · "+currentRoadCountry:"");
   status.textContent=t.source+(currentRoadPlace?" · "+currentRoadPlace:"")+(currentRoadCountry?" · "+currentRoadCountry:"");
-  if(info){info.textContent=english?"Map centered on your current location. Choose a category to filter the map search.":"Картата е насочена към текущото ти местоположение. Избери категория за отделно търсене.";const frame=$("roadMapFrame");if(frame){const q=Number.isFinite(lat)&&Number.isFinite(lon)?lat+","+lon:(currentRoadPlace+" "+currentRoadCountry||"Bulgaria");frame.src="https://www.google.com/maps?q="+encodeURIComponent(q)+"&output=embed";}}
+  status.textContent=t.source+(currentRoadPlace?" · "+currentRoadPlace:"")+(currentRoadCountry?" · "+currentRoadCountry:"");const frame=$("roadMapFrame");if(frame){const q=Number.isFinite(lat)&&Number.isFinite(lon)?lat+","+lon:(currentRoadPlace+" "+currentRoadCountry||"Bulgaria");frame.src="https://www.google.com/maps?q="+encodeURIComponent(q)+"&output=embed";}
  }
  window.onRoadLocation=show;
  window.onRoadLocationError=function(reason){status.textContent=reason==="permission"?t.denied:t.failed;};
@@ -567,7 +567,7 @@ let currentRoadPlace="",currentRoadCountry="";
    const target="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(query);
    link.href=target;link.textContent=english?"Open selected category map":"Отвори картата за избраната категория";
    status.textContent=(english?"Selected category: ":"Избрана категория: ")+selected;
-   if(info)info.textContent=(english?"Map search: ":"Търсене на карта: ")+query;
+   status.textContent=(english?"Selected category: ":"Избрана категория: ")+selected;
    const frame=$("roadMapFrame");if(frame)frame.src="https://www.google.com/maps?q="+encodeURIComponent(query)+"&output=embed";
    openPortal(target);
   });
