@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface public boolean setAlarm(long whenMillis, String label, String sound) {
+        @JavascriptInterface public void stopPreviewSound() {\n            runOnUiThread(() -> {\n                try { if (previewRingtone != null) { previewRingtone.stop(); previewRingtone = null; } }\n                catch (Exception ignored) { }\n            });\n        }\n\n        @JavascriptInterface public boolean setAlarm(long whenMillis, String label, String sound) {
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_PERMISSION_REQUEST));
                 return false;
