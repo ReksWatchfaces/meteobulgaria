@@ -10,3 +10,43 @@ android {
         versionName "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
     }
 }
+
+// Fetch the public-domain rooster call and the public-domain fantailed cuckoo call
+// into Android raw resources before compilation. This keeps both preview and alarm
+// notification sounds bundled locally in the APK (no runtime internet required).
+def downloadAlarmSounds = tasks.register("downloadAlarmSounds") {
+    outputs.files(
+        file("$projectDir/src/main/res/raw/rooster_crow.ogg"),
+        file("$projectDir/src/main/res/raw/cuckoo_call.ogg")
+    )
+    doLast {
+        def rawDir = file("$projectDir/src/main/res/raw")
+        rawDir.mkdirs()
+        def sounds = [
+            "rooster_crow.ogg": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Small_rooster_crowing.ogg",
+            "cuckoo_call.ogg": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Fantailed_Cuckoo.ogg"
+        ]
+        sounds.each { name, source ->
+            def target = new File(rawDir, name)
+            if (!target.exists() || target.length() == 0) {
+                def connection = new URL(source).openConnection()
+                connection.setConnectTimeout(20000)
+                connection.setReadTimeout(30000)
+                connection.setRequestProperty("User-Agent", "MeteoBulgaria-Android-Build/1.0")
+                connection.getInputStream().withCloseable { input ->
+                    target.withOutputStream { output -> output << input }
+                }
+                if (target.length() < 1000) {
+                    target.delete()
+                    throw new GradleException("Downloaded alarm sound is invalid: " + name)
+                }
+            }
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name == "preBuild") {
+        task.dependsOn(downloadAlarmSounds)
+    }
+}
