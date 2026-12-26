@@ -2,33 +2,43 @@ package bg.meteobulgaria.app;
 
 import android.Manifest;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
-import android.os.Bundle;
-import java.net.HttpURLConnection;
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
-import java.net.URL;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import org.json.JSONObject;
 import android.os.Build;
 import android.location.Location;
 import android.location.LocationManager;
-import android.Manifest;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import org.json.JSONObject;
 
 public class AlarmReceiver extends BroadcastReceiver {
     private static String safeSound(String sound) {
-        return "notification".equals(sound) || "ringtone".equals(sound) ? sound : "alarm";
+        return "notification".equals(sound) || "ringtone".equals(sound) || "custom".equals(sound) ? sound : "alarm";
+    }
+
+    private static String weatherCondition(int code, boolean english) {
+        if (code == 0) return english ? "Clear" : "Ясно";
+        if (code <= 2) return english ? "Partly cloudy" : "Променлива облачност";
+        if (code == 3) return english ? "Cloudy" : "Облачно";
+        if (code == 45 || code == 48) return english ? "Fog" : "Мъгла";
+        if (code >= 51 && code <= 67) return english ? "Rain" : "Дъжд";
+        if (code >= 71 && code <= 77) return english ? "Snow" : "Сняг";
+        if (code >= 80 && code <= 82) return english ? "Rain showers" : "Валежи";
+        if (code >= 85 && code <= 86) return english ? "Snow showers" : "Снеговалежи";
+        if (code >= 95) return english ? "Thunderstorm" : "Гръмотевична буря";
+        return english ? "Current weather" : "Текущо време";
     }
 
     @Override public void onReceive(Context context, Intent intent) {
@@ -41,64 +51,98 @@ public class AlarmReceiver extends BroadcastReceiver {
                 if (label == null || label.trim().isEmpty()) label = "МЕТЕО БЪЛГАРИЯ";
                 Locale userLocale = Locale.getDefault();
                 boolean english = "en".equalsIgnoreCase(userLocale.getLanguage());
-                String dateTimeText = new SimpleDateFormat("EEEE, d MMMM · HH:mm", userLocale).format(new Date());
-                String weatherText = dateTimeText + "\nВиж прогнозата в МЕТЕО БЪЛГАРИЯ.";
+                TimeZone weatherZone = TimeZone.getDefault();
+                String dateLabel = english ? "Date and time" : "Дата и час";
+                String feelsLabel = english ? "Feels like" : "Усеща се като";
+                String weatherText = "";
                 String title = "⏰ " + label;
                 double lat = alarmIntent.getDoubleExtra("weather_lat", 999);
                 double lon = alarmIntent.getDoubleExtra("weather_lon", 999);
+
                 try {
-                    if (app.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED || app.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                    if (app.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                            app.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                         LocationManager lm = (LocationManager) app.getSystemService(Context.LOCATION_SERVICE);
                         Location best = null;
                         for (String provider : lm.getProviders(true)) {
-                            try { Location candidate = lm.getLastKnownLocation(provider); if (candidate != null && (best == null || candidate.getTime() > best.getTime())) best = candidate; } catch (SecurityException ignored) { }
+                            try {
+                                Location candidate = lm.getLastKnownLocation(provider);
+                                if (candidate != null && (best == null || candidate.getTime() > best.getTime())) best = candidate;
+                            } catch (SecurityException ignored) { }
                         }
-                        if (best != null) { lat = best.getLatitude(); lon = best.getLongitude(); }
+                        if (best != null && System.currentTimeMillis() - best.getTime() < 6L * 60L * 60L * 1000L) {
+                            lat = best.getLatitude();
+                            lon = best.getLongitude();
+                        }
                     }
                 } catch (Exception ignored) { }
+
+                double temp = Double.NaN, feels = Double.NaN, rain = 0, wind = 0;
+                int weatherCode = -1;
                 if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+                    HttpURLConnection connection = null;
                     try {
                         String endpoint = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
-                                + "&current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m&timezone=auto";
-                        HttpURLConnection connection = (HttpURLConnection) new URL(endpoint).openConnection();
-                        connection.setConnectTimeout(5000);
-                        connection.setReadTimeout(5000);
+                                + "&current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m,weather_code&timezone=auto";
+                        connection = (HttpURLConnection) new URL(endpoint).openConnection();
+                        connection.setConnectTimeout(6000);
+                        connection.setReadTimeout(6000);
                         connection.setRequestMethod("GET");
-                        BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"));
                         StringBuilder response = new StringBuilder();
                         String line;
                         while ((line = reader.readLine()) != null) response.append(line);
                         reader.close();
-                        connection.disconnect();
-                        JSONObject current = new JSONObject(response.toString()).getJSONObject("current");
-                        double temp = current.optDouble("temperature_2m", Double.NaN);
-                        double feels = current.optDouble("apparent_temperature", temp);
-                        double rain = current.optDouble("precipitation", 0);
-                        double wind = current.optDouble("wind_speed_10m", 0);
-                        if (!Double.isNaN(temp)) {
-                            title = "⏰ " + label + " · " + Math.round(temp) + "°C";
-                            String advice;
-                            if (english) {
-                                if (feels <= 0) advice = "Wear a heavy winter coat, hat, scarf and gloves.";
-                                else if (feels <= 8) advice = "Wear a warm coat, sweater and closed shoes.";
-                                else if (feels <= 15) advice = "A jacket or sweatshirt and long trousers are suitable.";
-                                else if (feels <= 22) advice = "A light jacket or cardigan may be enough.";
-                                else advice = "Choose light, breathable clothing.";
-                                if (rain >= 0.2) advice += " Take an umbrella or raincoat.";
-                                if (wind >= 30) advice += " Strong wind: choose a windproof jacket.";
-                            } else {
-                                if (feels <= 0) advice = "Облечи дебело зимно яке, шапка, шал и ръкавици.";
-                                else if (feels <= 8) advice = "Облечи топло яке, пуловер и затворени обувки.";
-                                else if (feels <= 15) advice = "Подходящи са яке или суитшърт и дълъг панталон.";
-                                else if (feels <= 22) advice = "Леко яке или жилетка може да са достатъчни.";
-                                else advice = "Избери леки, дишащи дрехи.";
-                                if (rain >= 0.2) advice += " Вземи чадър или дъждобран.";
-                                if (wind >= 30) advice += " Има силен вятър – предпочети ветроустойчиво яке.";
-                            }
-                            weatherText = dateTimeText + "\nУсеща се като " + Math.round(feels) + "°C. " + advice;
-                        }
-                    } catch (Exception ignored) { }
+                        JSONObject root = new JSONObject(response.toString());
+                        String zone = root.optString("timezone", "");
+                        if (!zone.isEmpty()) weatherZone = TimeZone.getTimeZone(zone);
+                        JSONObject current = root.getJSONObject("current");
+                        temp = current.optDouble("temperature_2m", Double.NaN);
+                        feels = current.optDouble("apparent_temperature", temp);
+                        rain = current.optDouble("precipitation", 0);
+                        wind = current.optDouble("wind_speed_10m", 0);
+                        weatherCode = current.optInt("weather_code", -1);
+                    } catch (Exception ignored) {
+                    } finally {
+                        if (connection != null) connection.disconnect();
+                    }
                 }
+
+                SimpleDateFormat dateFormat = new SimpleDateFormat("EEEE, d MMMM · HH:mm", userLocale);
+                dateFormat.setTimeZone(weatherZone);
+                String dateTimeText = dateLabel + ": " + dateFormat.format(new Date());
+                StringBuilder details = new StringBuilder(dateTimeText);
+                if (!Double.isNaN(temp)) {
+                    title = "⏰ " + label + " · " + Math.round(temp) + "°C";
+                    details.append("\n").append(weatherCondition(weatherCode, english));
+                    details.append("\n🌡️ ").append(Math.round(temp)).append("°C · ").append(feelsLabel).append(" ").append(Math.round(feels)).append("°C");
+                    String advice;
+                    if (english) {
+                        if (feels <= 0) advice = "Wear a heavy winter coat, hat, scarf and gloves.";
+                        else if (feels <= 8) advice = "Wear a warm coat, sweater and closed shoes.";
+                        else if (feels <= 15) advice = "A jacket or sweatshirt and long trousers are suitable.";
+                        else if (feels <= 22) advice = "A light jacket or cardigan may be enough.";
+                        else advice = "Choose light, breathable clothing.";
+                        if (rain >= 0.2) advice += " Take an umbrella or raincoat.";
+                        if (wind >= 30) advice += " Strong wind: choose a windproof jacket.";
+                        details.append("\n👕 Clothing: ").append(advice);
+                        details.append("\n🌧️ Precipitation: ").append(String.format(Locale.US, "%.1f", rain)).append(" mm · 💨 Wind: ").append(Math.round(wind)).append(" km/h");
+                    } else {
+                        if (feels <= 0) advice = "Облечи дебело зимно яке, шапка, шал и ръкавици.";
+                        else if (feels <= 8) advice = "Облечи топло яке, пуловер и затворени обувки.";
+                        else if (feels <= 15) advice = "Подходящи са яке или суитшърт и дълъг панталон.";
+                        else if (feels <= 22) advice = "Леко яке или жилетка може да са достатъчни.";
+                        else advice = "Избери леки, дишащи дрехи.";
+                        if (rain >= 0.2) advice += " Вземи чадър или дъждобран.";
+                        if (wind >= 30) advice += " Има силен вятър – предпочети ветроустойчиво яке.";
+                        details.append("\n👕 Облекло: ").append(advice);
+                        details.append("\n🌧️ Валежи: ").append(String.format(Locale.US, "%.1f", rain)).append(" mm · 💨 Вятър: ").append(Math.round(wind)).append(" km/h");
+                    }
+                } else {
+                    details.append("\n").append(english ? "Open METEO BULGARIA for the latest local forecast." : "Отвори МЕТЕО БЪЛГАРИЯ за актуалната местна прогноза.");
+                }
+                weatherText = details.toString();
+
                 NotificationManager manager = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
                 String soundChoice = safeSound(alarmIntent.getStringExtra("alarm_sound"));
                 String channelId = alarmIntent.getStringExtra("alarm_channel");
@@ -131,4 +175,5 @@ public class AlarmReceiver extends BroadcastReceiver {
                 pendingResult.finish();
             }
         }).start();
-    }}
+    }
+}
