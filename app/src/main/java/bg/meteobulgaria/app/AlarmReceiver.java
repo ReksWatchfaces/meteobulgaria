@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.database.Cursor;
+import android.content.ContentUris;
+import android.provider.MediaStore;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.RingtoneManager;
@@ -30,19 +32,17 @@ public class AlarmReceiver extends BroadcastReceiver {
     }
 
     private static Uri getSamsungMelodyUri(Context context) {
-        RingtoneManager manager = new RingtoneManager(context);
-        manager.setType(RingtoneManager.TYPE_RINGTONE);
         Cursor cursor = null;
         try {
-            cursor = manager.getCursor();
-            for (int i = 0; cursor != null && i < cursor.getCount(); i++) {
-                cursor.moveToPosition(i);
-                String title = cursor.getString(RingtoneManager.TITLE_COLUMN_INDEX);
+            String[] projection = {MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE};
+            cursor = context.getContentResolver().query(MediaStore.Audio.Media.INTERNAL_CONTENT_URI, projection, null, null, MediaStore.Audio.Media.TITLE + " ASC");
+            while (cursor != null && cursor.moveToNext()) {
+                String title = cursor.getString(1);
                 if (title != null) {
                     String normalized = title.toLowerCase(Locale.ROOT);
                     if (normalized.contains("over the horizon") || normalized.contains("samsung")) {
-                        Uri match = manager.getRingtoneUri(i);
-                        if (match != null) return match;
+                        long id = cursor.getLong(0);
+                        return ContentUris.withAppendedId(MediaStore.Audio.Media.INTERNAL_CONTENT_URI, id);
                     }
                 }
             }
