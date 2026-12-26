@@ -32,6 +32,7 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
 /* Road conditions section */
 .road-map-wrap{position:relative;width:100%;height:min(68vh,620px);min-height:390px;overflow:hidden;border:1px solid #315573;border-radius:16px;background:#071a30}
 .road-map-wrap iframe{width:100%;height:100%;border:0;background:#fff}.road-actions{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0}.road-actions a,.road-actions button{display:inline-block;padding:11px 14px;border:0;border-radius:10px;background:#72d6ff;color:#09213a;font-weight:800;text-decoration:none}.road-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.road-legend .tile{padding:10px;border-radius:12px;font-size:13px}
+.road-legend .road-category{width:100%;text-align:left;color:#f4f8ff;background:#122b47;border:1px solid #54718c;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:48px;transition:background .15s,border-color .15s,transform .15s}.road-legend .road-category:active{transform:scale(.98)}.road-legend .road-category[aria-pressed="true"]{background:#245477;border:2px solid #72d6ff;box-shadow:0 0 0 2px #72d6ff33}.road-legend .road-category:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
 </style><!-- APK refresh: donation/support section is intentionally absent. -->
 </head>
 <body><main>
@@ -58,12 +59,12 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
 <section class="hero" id="roadSection">
   <p id="roadIntro" class="desc">Официална карта на АПИ с актуална информация за републиканските пътища.</p>
   <div class="road-legend">
-    <div class="tile" id="roadHazards">⚠️ Опасности и инциденти</div>
-    <div class="tile" id="roadWorks">🚧 Ремонти и затворени участъци</div>
-    <div class="tile" id="roadRestrictions">⛔ Ограничения на движението</div>
-    <div class="tile" id="roadWeather">❄️ Пътни и зимни условия</div>
-    <div class="tile" id="roadPasses">🏔️ Проходи и обходни маршрути</div>
-    <div class="tile" id="roadTraffic">🚗 Натовареност и трафик</div>
+    <button type="button" class="tile road-category" id="roadHazards" data-category="roadHazards" aria-pressed="false">⚠️ Опасности и инциденти</button>
+    <button type="button" class="tile road-category" id="roadWorks" data-category="roadWorks" aria-pressed="false">🚧 Ремонти и затворени участъци</button>
+    <button type="button" class="tile road-category" id="roadRestrictions" data-category="roadRestrictions" aria-pressed="false">⛔ Ограничения на движението</button>
+    <button type="button" class="tile road-category" id="roadWeather" data-category="roadWeather" aria-pressed="false">❄️ Пътни и зимни условия</button>
+    <button type="button" class="tile road-category" id="roadPasses" data-category="roadPasses" aria-pressed="false">🏔️ Проходи и обходни маршрути</button>
+    <button type="button" class="tile road-category" id="roadTraffic" data-category="roadTraffic" aria-pressed="false">🚗 Натовареност и трафик</button>
   </div>
   <div class="road-actions">
     <button type="button" id="roadRefresh">↻ Обнови картата</button>
@@ -527,7 +528,7 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
  $("roadRefresh").textContent="↻ "+t.refresh;$("roadOpen").textContent=t.open;
  const status=$("roadFootnote"),frame=$("roadMap");
  function show(data){
-  const country=String(data.country||"").toUpperCase(),lat=Number(data.lat),lon=Number(data.lon);
+  const country=String(data.country||"").toUpperCase(),lat=Number(data.lat),lon=Number(data.lon);if(Number.isFinite(lat)&&Number.isFinite(lon))window.currentWeatherCoords={lat,lon};
   const hasCoords=Number.isFinite(lat)&&Number.isFinite(lon);
   if(country==="BG"){ $("roadIntro").textContent=t.bg+(data.place?" · "+data.place:"");const u="https://maps.google.com/maps?q="+encodeURIComponent(lat+","+lon)+"&z=13&layer=traffic&output=embed";frame.src=u;$("roadOpen").href="https://www.google.com/maps/@?api=1&map_action=map&center="+encodeURIComponent(lat+","+lon)+"&zoom=13&layer=traffic"; }
   else if(hasCoords){$("roadIntro").textContent=t.near+(data.place?" · "+data.place:"")+(country?" ("+country+")":"");const u="https://www.google.com/maps/@?api=1&map_action=map&center="+encodeURIComponent(lat+","+lon)+"&zoom=13&layer=traffic";frame.src=u;$("roadOpen").href=u;}
@@ -546,7 +547,29 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
    show({lat,lon,country,place});
   },()=>window.onRoadLocationError("permission"),{enableHighAccuracy:true,timeout:12000,maximumAge:300000});
  }
- $("roadRefresh").addEventListener("click",locate);locate();
+ 
+  const categorySearch={
+   roadHazards:{bg:"пътни инциденти опасности",en:"road incidents hazards"},
+   roadWorks:{bg:"ремонти затворени пътища",en:"roadworks road closures"},
+   roadRestrictions:{bg:"ограничения на движението пътища",en:"road traffic restrictions"},
+   roadWeather:{bg:"пътни зимни условия сняг заледяване",en:"winter road conditions snow ice"},
+   roadPasses:{bg:"планински проходи обходни маршрути",en:"mountain passes road detours"},
+   roadTraffic:{bg:"натоварен трафик задръствания",en:"traffic congestion"}
+  };
+  document.querySelectorAll(".road-category").forEach(button=>{
+   button.addEventListener("click",()=>{
+    document.querySelectorAll(".road-category").forEach(item=>item.setAttribute("aria-pressed","false"));
+    button.setAttribute("aria-pressed","true");
+    const coords=window.currentWeatherCoords||{},lat=Number(coords.lat),lon=Number(coords.lon);
+    const valid=Number.isFinite(lat)&&Number.isFinite(lon),query=categorySearch[button.dataset.category],term=english?query.en:query.bg;
+    const url="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(term+(valid?" near "+lat+","+lon:""));
+    frame.src=url;$("roadOpen").href=url;
+    $("roadOpen").textContent=english?"Open selected category in Google Maps":"Отвори избраната категория в Google Maps";
+    status.textContent=(english?"Selected: ":"Избрана категория: ")+button.textContent.trim()+(valid?(english?" · near your location":" · близо до твоето местоположение"):"");
+   });
+  });
+  
+$("roadRefresh").addEventListener("click",locate);locate();
 })();
 
 </script>
@@ -576,4 +599,7 @@ $a("alarmSet").addEventListener("click",()=>{const when=new Date(d.value+"T"+t.v
 $a("alarmCancel").addEventListener("click",()=>{if(window.AndroidAlarm&&window.AndroidAlarm.cancelAlarm){AndroidAlarm.cancelAlarm();$a("alarmStatus").textContent=text.off;}});
 })();
 </script>
+
+/* Remove legacy donation/support panels if an older template injects them. */
+(function(){const terms=["Подкрепи МЕТЕО БЪЛГАРИЯ","Support METEO BULGARIA","support its development","Подкрепи разработката и бъдещите подобрения"];document.querySelectorAll("body *").forEach(el=>{if(el.children.length===0&&terms.some(t=>(el.textContent||"").toLowerCase().includes(t.toLowerCase()))){const box=el.closest("section,aside,footer,article,.donation,.support,.credit")||el.parentElement;if(box&&box!==document.body)box.remove();}})})();
 </body></html>
