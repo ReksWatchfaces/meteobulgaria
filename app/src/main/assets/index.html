@@ -528,7 +528,7 @@ $("radioSleep").onchange=()=>{if(radioSleepTimer)clearTimeout(radioSleepTimer);c
  function show(data){
   const country=String(data.country||"").toUpperCase(),lat=Number(data.lat),lon=Number(data.lon);
   const hasCoords=Number.isFinite(lat)&&Number.isFinite(lon);
-  if(country==="BG"){ $("roadIntro").textContent=t.bg+(data.place?" · "+data.place:"");const u="https://maps.google.com/maps?q="+encodeURIComponent(lat+","+lon)+"&z=13&output=embed";frame.src=u;$("roadOpen").href="https://traffic.api.bg/road-status/"; }
+  if(country==="BG"){ $("roadIntro").textContent=t.bg+(data.place?" · "+data.place:"");const u="https://maps.google.com/maps?q="+encodeURIComponent(lat+","+lon)+"&z=13&layer=traffic&output=embed";frame.src=u;$("roadOpen").href="https://www.google.com/maps/@?api=1&map_action=map&center="+encodeURIComponent(lat+","+lon)+"&zoom=13&layer=traffic"; }
   else if(hasCoords){$("roadIntro").textContent=t.near+(data.place?" · "+data.place:"")+(country?" ("+country+")":"");const u="https://www.google.com/maps/@?api=1&map_action=map&center="+encodeURIComponent(lat+","+lon)+"&zoom=13&layer=traffic";frame.src=u;$("roadOpen").href=u;}
   else{frame.src="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";$("roadOpen").href="https://www.google.com/maps/@?api=1&map_action=map&layer=traffic";}
   status.textContent=t.source+(data.place?" · "+data.place:"")+(country?" · "+country:"");
