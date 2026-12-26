@@ -70,7 +70,7 @@ h2{font-size:19px;margin:25px 0 10px}.days{display:grid;grid-template-columns:re
     <button type="button" id="roadRefresh">↻ Обнови картата</button>
     <a id="roadOpen" href="https://traffic.api.bg/" target="_blank" rel="noopener noreferrer">Отвори картата на АПИ</a>
   </div>
-  <div class="road-map-wrap" id="roadPortalInfo" role="status" style="display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#f4f8ff">Официалната карта на АПИ се отваря отделно. Натисни категория, за да продължиш.</div>
+  <div class="road-map-wrap" id="roadPortalInfo"><iframe id="roadMapFrame" title="Карта на пътната обстановка" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen src="https://www.google.com/maps?q=Bulgaria&output=embed"></iframe></div>
   <p class="status" id="roadFootnote">Източник: Агенция „Пътна инфраструктура“. Данните се актуализират на всеки 15 минути.</p>
 </section>
 
@@ -541,7 +541,7 @@ let currentRoadPlace="",currentRoadCountry="";
   if(Number.isFinite(lat)&&Number.isFinite(lon))window.currentWeatherCoords={lat,lon};
   $("roadIntro").textContent=t.intro+(currentRoadPlace?" · "+currentRoadPlace:"")+(currentRoadCountry?" · "+currentRoadCountry:"");
   status.textContent=t.source+(currentRoadPlace?" · "+currentRoadPlace:"")+(currentRoadCountry?" · "+currentRoadCountry:"");
-  if(info)info.textContent=english?"Choose a category to open a matching location-based map search.":"Избери категория, за да се отвори отделно търсене на карта според местоположението.";
+  if(info){info.textContent=english?"Map centered on your current location. Choose a category to filter the map search.":"Картата е насочена към текущото ти местоположение. Избери категория за отделно търсене.";const frame=$("roadMapFrame");if(frame){const q=Number.isFinite(lat)&&Number.isFinite(lon)?lat+","+lon:(currentRoadPlace+" "+currentRoadCountry||"Bulgaria");frame.src="https://www.google.com/maps?q="+encodeURIComponent(q)+"&output=embed";}}
  }
  window.onRoadLocation=show;
  window.onRoadLocationError=function(reason){status.textContent=reason==="permission"?t.denied:t.failed;};
@@ -567,7 +567,8 @@ let currentRoadPlace="",currentRoadCountry="";
    const target="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(query);
    link.href=target;link.textContent=english?"Open selected category map":"Отвори картата за избраната категория";
    status.textContent=(english?"Selected category: ":"Избрана категория: ")+selected;
-   if(info)info.textContent=(english?"Location-based map search: ":"Търсене на карта според местоположението: ")+query;
+   if(info)info.textContent=(english?"Map search: ":"Търсене на карта: ")+query;
+   const frame=$("roadMapFrame");if(frame)frame.src="https://www.google.com/maps?q="+encodeURIComponent(query)+"&output=embed";
    openPortal(target);
   });
  });
